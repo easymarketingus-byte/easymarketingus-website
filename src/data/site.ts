@@ -354,7 +354,7 @@ export const SITE_COPY = {
         },
         {
           q: 'Thanh toán như thế nào?',
-          a: 'Chấp nhận Zelle, Venmo, CashApp, PayPal hoặc chuyển khoản ngân hàng. Thanh toán hàng tháng vào ngày 1. Hóa đơn gửi qua email tự động. Nếu bạn ở gần Fayetteville, NC — có thể thanh toán trực tiếp tại văn phòng.',
+          a: 'Chấp nhận Zelle, Venmo, Credit Card, PayPal. Hóa đơn gửi qua email.',
         },
       ],
     },
@@ -760,7 +760,7 @@ export const SITE_COPY = {
         },
         {
           q: 'What payment methods do you accept?',
-          a: 'We accept Zelle, Venmo, CashApp, PayPal, or bank transfer. Billing runs monthly on the 1st with automated email invoices.',
+          a: 'We accept Zelle, Venmo, Credit Card, and PayPal. Invoices are sent via email.',
         },
       ],
     },
