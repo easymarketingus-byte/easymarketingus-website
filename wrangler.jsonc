@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "easymarketingus-website",
+  "compatibility_date": "2026-12-02",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [
+    {
+      "pattern": "easymarketingus.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.easymarketingus.com",
+      "custom_domain": true
+    }
+  ]
+}
