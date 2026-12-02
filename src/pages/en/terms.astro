@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { CONTACT } from '../../data/site';
+---
+
+<BaseLayout
+  title="Terms of Service | Easy Marketing"
+  description="Terms of Service for Easy Marketing US."
+  lang="en"
+  altHref="/terms/"
+  isSubpage={true}
+>
+  <section class="article-wrap">
+    <div class="container">
+      <div class="article-shell">
+        <header class="article-header">
+          <p class="section-label">( Legal )</p>
+          <h1 class="article-title">Terms of Service</h1>
+          <p class="article-desc">Last updated: 2026</p>
+        </header>
+        <article class="article-content">
+          <p>By working with Easy Marketing, both parties agree to the following transparent service terms:</p>
+          <h2>1. Month-to-Month Flexibility</h2>
+          <p>All marketing packages operate on a monthly subscription basis with zero long-term lock-in contracts and zero hidden fees. You may cancel anytime prior to your next billing cycle.</p>
+          <h2>2. Account Ownership</h2>
+          <p>Clients retain full ownership of their Google Business Profile, Facebook Page, Instagram, ad accounts, and domain names.</p>
+          <h2>3. Support</h2>
+          <p>For any questions regarding these terms, reach out via <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer">Facebook Messenger</a> or call <a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

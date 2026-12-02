@@ -1,0 +1,16 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HomePage from '../../components/HomePage.astro';
+import { SITE_COPY } from '../../data/site';
+
+const copy = SITE_COPY.en;
+---
+
+<BaseLayout
+  title={copy.metaTitle}
+  description={copy.metaDesc}
+  lang="en"
+  altHref="/"
+>
+  <HomePage lang="en" />
+</BaseLayout>

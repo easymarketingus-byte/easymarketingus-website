@@ -1,0 +1,37 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT } from '../data/site';
+---
+
+<BaseLayout
+  title="Chính sách bảo mật | Easy Marketing"
+  description="Chính sách bảo mật thông tin khách hàng tại Easy Marketing US."
+  lang="vi"
+  altHref="/en/privacy/"
+  isSubpage={true}
+>
+  <section class="article-wrap">
+    <div class="container">
+      <div class="article-shell">
+        <header class="article-header">
+          <p class="section-label">( Pháp Lý )</p>
+          <h1 class="article-title">Chính sách bảo mật</h1>
+          <p class="article-desc">Cập nhật lần cuối: 2026</p>
+        </header>
+        <article class="article-content">
+          <p>Easy Marketing tôn trọng và bảo vệ quyền riêng tư của khách hàng khi truy cập website <strong>easymarketingus.com</strong> hoặc liên hệ tư vấn qua Facebook Messenger, điện thoại và email.</p>
+          <h2>1. Thông tin chúng tôi tiếp nhận</h2>
+          <p>Chúng tôi chỉ thu thập các thông tin bạn chủ động cung cấp khi nhắn tin qua Messenger, gọi điện hoặc gửi email (ví dụ: tên tiệm, số điện thoại, địa chỉ doanh nghiệp, nhu cầu marketing) để tư vấn và triển khai dịch vụ.</p>
+          <h2>2. Mục đích sử dụng thông tin</h2>
+          <ul>
+            <li>Tư vấn chiến lược marketing phù hợp cho doanh nghiệp của bạn.</li>
+            <li>Thiết lập, tối ưu và vận hành các tài khoản quảng cáo, Google Business Profile hoặc website theo thỏa thuận.</li>
+            <li>Hỗ trợ kỹ thuật và gửi báo cáo hiệu suất định kỳ.</li>
+          </ul>
+          <h2>3. Cam kết bảo mật</h2>
+          <p>Easy Marketing không bán, trao đổi hay chia sẻ thông tin khách hàng cho bên thứ ba phục vụ mục đích thương mại. Mọi yêu cầu chỉnh sửa hoặc xóa thông tin vui lòng liên hệ qua <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer">Facebook Messenger</a> hoặc email <a href={CONTACT.emailHref}>{CONTACT.email}</a>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

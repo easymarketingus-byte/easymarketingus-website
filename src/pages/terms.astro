@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONTACT } from '../data/site';
+---
+
+<BaseLayout
+  title="Điều khoản dịch vụ | Easy Marketing"
+  description="Điều khoản sử dụng dịch vụ marketing tại Easy Marketing US."
+  lang="vi"
+  altHref="/en/terms/"
+  isSubpage={true}
+>
+  <section class="article-wrap">
+    <div class="container">
+      <div class="article-shell">
+        <header class="article-header">
+          <p class="section-label">( Pháp Lý )</p>
+          <h1 class="article-title">Điều khoản dịch vụ</h1>
+          <p class="article-desc">Cập nhật lần cuối: 2026</p>
+        </header>
+        <article class="article-content">
+          <p>Khi sử dụng dịch vụ của Easy Marketing, hai bên thống nhất các nguyên tắc hợp tác minh bạch và linh hoạt dưới đây:</p>
+          <h2>1. Mô hình hợp tác hàng tháng</h2>
+          <p>Các gói dịch vụ Social Media, Local SEO, Quản lý Review và Quảng cáo được cung cấp theo chu kỳ hàng tháng, không ràng buộc hợp đồng dài hạn và không có phí ẩn. Khách hàng có thể tạm dừng hoặc hủy bất cứ lúc nào trước kỳ thanh toán tiếp theo.</p>
+          <h2>2. Quyền sở hữu tài sản số</h2>
+          <p>Khách hàng giữ toàn quyền sở hữu đối với tài khoản Google Business Profile, Fanpage, Instagram, tên miền và tài khoản quảng cáo của tiệm mình.</p>
+          <h2>3. Liên hệ hỗ trợ</h2>
+          <p>Mọi thắc mắc về dịch vụ xin vui lòng nhắn tin trực tiếp qua <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer">Facebook Messenger</a> hoặc gọi <a href={CONTACT.phoneHref}>{CONTACT.phoneDisplay}</a>.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

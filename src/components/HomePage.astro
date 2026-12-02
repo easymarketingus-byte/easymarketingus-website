@@ -1,0 +1,435 @@
+---
+import { getCollection } from 'astro:content';
+import { CONTACT, SITE_COPY, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const copy = SITE_COPY[lang];
+const blogBase = lang === 'vi' ? '/blog' : '/en/blog';
+
+const allPosts = await getCollection('blog');
+const sortedPosts = allPosts.sort((a, b) => {
+  if (a.data.lang === lang && b.data.lang !== lang) return -1;
+  if (a.data.lang !== lang && b.data.lang === lang) return 1;
+  return b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+});
+const featuredPosts = sortedPosts.slice(0, 3);
+
+const formatDate = (date: Date) =>
+  new Intl.DateTimeFormat(lang === 'vi' ? 'vi-VN' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  }).format(date);
+
+const serviceIcons = [
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>`,
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`,
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>`,
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+  `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+];
+
+const clientsList = [
+  { name: 'Luxury Nails', city: 'Houston, TX' },
+  { name: 'LV Spa & Wellness', city: 'Atlanta, GA' },
+  { name: 'Phở Sài Gòn', city: 'Charlotte, NC' },
+  { name: 'K Nails & Spa', city: 'Denver, CO' },
+  { name: 'Diamond Nails', city: 'Orlando, FL' },
+  { name: 'Golden Touch Spa', city: 'San Jose, CA' },
+  { name: 'Bún Bò King', city: 'Dallas, TX' },
+  { name: 'Viet Beauty Bar', city: 'Seattle, WA' },
+];
+---
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="orb orb--1"></div>
+  <div class="orb orb--2"></div>
+
+  <div class="hero-inner container">
+    <div class="hero-content">
+      <p class="hero-label">
+        <span class="hero-dot"></span>
+        {copy.hero.badge}
+      </p>
+      <h1 class="hero-title">
+        <span class="hero-line">{copy.hero.line1Prefix}<em>{copy.hero.line1Highlight}</em></span>
+        <span class="hero-line">{copy.hero.line2Prefix}<span class="text-stroke">{copy.hero.line2Highlight}</span></span>
+      </h1>
+      <p class="hero-sub">{copy.hero.sub}</p>
+
+      <div class="hero-stats-card">
+        {copy.hero.stats.map((s, idx) => (
+          <>
+            {idx > 0 && <div class="stat-divider"></div>}
+            <div class="stat-item">
+              <div class="stat-val">
+                <strong class="counter" data-target={s.target}>0</strong>
+                <span class="suffix">{s.suffix}</span>
+              </div>
+              <span class="label">{s.label}</span>
+            </div>
+          </>
+        ))}
+      </div>
+
+      <div class="hero-actions">
+        <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+          <span>{copy.hero.primaryCta}</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        <a href="#work" class="btn btn--ghost">{copy.hero.secondaryCta}</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-illustration">
+        <img src="/assets/images/img-hero-bg.png" alt="" class="hero-illus-bg" aria-hidden="true" />
+        <img
+          src="/assets/images/img-hero.png"
+          alt="Easy Marketing Agency Illustration"
+          class="hero-illus-main"
+          decoding="async"
+          fetchpriority="high"
+        />
+        <img src="/assets/images/img-hero-float1.png" alt="" class="hero-illus-float hero-illus-float--1" aria-hidden="true" />
+        <img src="/assets/images/img-hero-float2.png" alt="" class="hero-illus-float hero-illus-float--2" aria-hidden="true" />
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>{copy.hero.scroll}</span>
+  </div>
+</section>
+
+<!-- ═══ MARQUEE ═══ -->
+<div class="marquee">
+  <div class="marquee-track">
+    {[...copy.marquee, ...copy.marquee].map((item) => (
+      <>
+        <span>{item}</span>
+        <span class="sep">✦</span>
+      </>
+    ))}
+  </div>
+</div>
+
+<!-- ═══ SERVICES ═══ -->
+<section class="services" id="services">
+  <div class="container">
+    <div class="section-head">
+      <p class="section-label">{copy.services.label}</p>
+      <h2 class="section-title" set:html={copy.services.title} />
+      <p class="section-desc">{copy.services.desc}</p>
+    </div>
+    <div class="services-grid">
+      {copy.services.items.map((svc, idx) => (
+        <article class="svc-card" data-hover>
+          <div class="svc-icon" set:html={serviceIcons[idx]} />
+          <span class="svc-num">{svc.num}</span>
+          <h3>{svc.title}</h3>
+          <p>{svc.desc}</p>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PORTFOLIO / CASE STUDIES ═══ -->
+<section class="work" id="work">
+  <div class="container">
+    <div class="section-head">
+      <p class="section-label">{copy.work.label}</p>
+      <h2 class="section-title">{copy.work.title}</h2>
+      <p class="section-desc">{copy.work.desc}</p>
+    </div>
+
+    <div class="work-grid">
+      {copy.work.items.map((item) => (
+        <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="work-item" data-hover>
+          <div class="work-img">
+            <img src={item.image} alt={item.alt} loading="lazy" />
+            <div class="work-overlay">
+              <span class="work-cat">{item.cat}</span>
+              <span class="work-link">{copy.work.detailLabel}</span>
+            </div>
+          </div>
+          <div class="work-info">
+            <h3>{item.title}</h3>
+            <p>{item.desc}</p>
+            <div class="work-results">
+              {item.metrics.map((m) => (
+                <div class="work-metric">
+                  <strong>{m.val}</strong>
+                  <span>{m.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ═══ -->
+<section class="stats">
+  <div class="container stats-row">
+    {copy.statsBand.map((st) => (
+      <div class="stat">
+        <h3 class="stat-num counter" data-target={st.target}>0</h3>
+        <span class="stat-suffix">{st.suffix}</span>
+        <p>{st.label}</p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<!-- ═══ CLIENTS LOGOS ═══ -->
+<section class="clients">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.clients.label}</p>
+      <h2 class="section-title">{copy.clients.title}</h2>
+      <p class="section-desc">{copy.clients.desc}</p>
+    </div>
+    <div class="clients-grid">
+      {clientsList.map((c) => (
+        <div class="client-card">
+          <span class="client-name">{c.name}</span>
+          <small>{c.city}</small>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TEAM ═══ -->
+<section class="team">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.team.label}</p>
+      <h2 class="section-title">{copy.team.title}</h2>
+      <p class="section-desc">{copy.team.desc}</p>
+    </div>
+    <div class="team-grid">
+      {copy.team.members.map((member) => (
+        <div class="team-card" data-hover>
+          <div class="team-ava">{member.ava}</div>
+          <h3>{member.name}</h3>
+          <p class="team-role">{member.role}</p>
+          <p class="team-bio">{member.bio}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PROCESS ═══ -->
+<section class="process" id="process">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.process.label}</p>
+      <h2 class="section-title" set:html={copy.process.title} />
+      <p class="section-desc">{copy.process.desc}</p>
+    </div>
+    <div class="process-grid">
+      {copy.process.steps.map((step) => (
+        <div class="step" data-hover>
+          <div class="step-top">
+            <span class="step-num">{step.num}</span>
+            <div class="step-line"></div>
+          </div>
+          <h3>{step.title}</h3>
+          <p>{step.desc}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ABOUT ═══ -->
+<section class="about" id="about">
+  <div class="container about-layout">
+    <div class="about-left">
+      <p class="section-label">{copy.about.label}</p>
+      <h2 class="section-title" set:html={copy.about.title} />
+      <p class="about-quote" set:html={copy.about.quote} />
+    </div>
+    <div class="about-right">
+      <p class="about-lead">{copy.about.lead}</p>
+      <div class="about-vals">
+        {copy.about.values.map((v) => (
+          <div class="aval">
+            <h4>{v.title}</h4>
+            <p>{v.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ═══ -->
+<section class="testi" id="testimonials">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.testimonials.label}</p>
+      <h2 class="section-title">{copy.testimonials.title}</h2>
+      <p class="section-desc">{copy.testimonials.desc}</p>
+    </div>
+    <div class="testi-carousel">
+      <div class="testi-track-wrap">
+        <div class="testi-track" id="testiTrack">
+          {copy.testimonials.items.map((t) => (
+            <blockquote class={`testi-card ${t.featured ? 'testi-card--feat' : ''}`} data-hover>
+              <div class="testi-stars">★★★★★</div>
+              <p>{t.quote}</p>
+              <footer>
+                <span class="testi-ava">{t.ava}</span>
+                <div>
+                  <strong>{t.name}</strong>
+                  <br />
+                  <small>{t.role}</small>
+                </div>
+              </footer>
+            </blockquote>
+          ))}
+        </div>
+      </div>
+      <div class="testi-nav">
+        <button class="testi-btn" id="testiPrev" type="button" aria-label="Previous">←</button>
+        <div class="testi-dots" id="testiDots"></div>
+        <button class="testi-btn" id="testiNext" type="button" aria-label="Next">→</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ PRICING ═══ -->
+<section class="pricing" id="pricing">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.pricing.label}</p>
+      <h2 class="section-title" set:html={copy.pricing.title} />
+      <p class="section-desc">{copy.pricing.desc}</p>
+    </div>
+    <div class="pricing-grid">
+      {copy.pricing.plans.map((plan) => (
+        <div class={`price-card ${plan.popular ? 'price-card--pop' : ''}`} data-hover>
+          {plan.popular && <span class="price-badge">{copy.pricing.popularBadge}</span>}
+          <h3>{plan.name}</h3>
+          <p class="price-target">{plan.target}</p>
+          <div class="price-val">
+            {plan.price}<span>{copy.pricing.perMonth}</span>
+          </div>
+          <div class="price-meta">
+            {plan.meta.map((m) => (
+              <span>{m}</span>
+            ))}
+          </div>
+          <ul>
+            {plan.features.map((f) => (
+              <li>{f}</li>
+            ))}
+          </ul>
+          <a
+            href={CONTACT.messengerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class={`btn ${plan.popular ? 'btn--primary' : 'btn--outline'}`}
+          >
+            {copy.pricing.cta}
+          </a>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FAQ ═══ -->
+<section class="faq" id="faq">
+  <div class="container">
+    <div class="section-head center">
+      <p class="section-label">{copy.faq.label}</p>
+      <h2 class="section-title">{copy.faq.title}</h2>
+    </div>
+    <div class="faq-list">
+      {copy.faq.items.map((item) => (
+        <details class="faq-item" data-hover>
+          <summary>{item.q}</summary>
+          <div class="faq-answer">
+            <p>{item.a}</p>
+          </div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BLOG / NEWS ═══ -->
+<section class="news" id="news">
+  <div class="container">
+    <div class="section-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:1.5rem;flex-wrap:wrap;">
+      <div>
+        <p class="section-label">{copy.news.label}</p>
+        <h2 class="section-title" set:html={copy.news.title} />
+        <p class="section-desc">{copy.news.desc}</p>
+      </div>
+      <a href={`${blogBase}/`} class="btn btn--ghost">{copy.news.viewAll}</a>
+    </div>
+
+    <div class="news-grid">
+      {featuredPosts.map((post) => {
+        const postHref = `${post.data.lang === 'en' ? '/en/blog' : '/blog'}/${post.data.slug}/`;
+        return (
+          <article class="news-card" data-hover>
+            <a href={postHref} class="news-card-link-wrap">
+              <div class="news-thumb">
+                <img src={post.data.coverImage} alt={post.data.coverAlt} loading="lazy" />
+              </div>
+              <div class="news-body">
+                <span class="news-tag">{post.data.category}</span>
+                <h3>{post.data.title}</h3>
+                <p>{post.data.description}</p>
+                <span class="news-date">{formatDate(post.data.pubDate)} · {copy.news.readMore}</span>
+              </div>
+            </a>
+          </article>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<!-- ═══ CTA ═══ -->
+<section class="cta">
+  <div class="container cta-inner">
+    <p class="section-label">{copy.cta.label}</p>
+    <h2 class="cta-title" set:html={copy.cta.title} />
+    <p class="cta-desc">{copy.cta.desc}</p>
+    <div class="cta-actions">
+      <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+        <span>{copy.cta.primaryCta}</span>
+      </a>
+      <a href={CONTACT.phoneHref} class="btn btn--ghost">{copy.cta.secondaryCta}</a>
+    </div>
+    <p class="cta-note">
+      {copy.cta.notePrefix}
+      <a href={CONTACT.emailHref} style="color: var(--accent); font-weight: 700; text-decoration: underline;">
+        {CONTACT.email}
+      </a>
+      {copy.cta.noteSuffix}
+    </p>
+  </div>
+</section>

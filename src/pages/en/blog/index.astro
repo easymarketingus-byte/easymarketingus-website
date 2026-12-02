@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogIndexPage from '../../../components/BlogIndexPage.astro';
+import { SITE_COPY } from '../../../data/site';
+
+const copy = SITE_COPY.en.blog;
+---
+
+<BaseLayout
+  title={copy.metaTitle}
+  description={copy.metaDesc}
+  lang="en"
+  altHref="/blog/"
+  isSubpage={true}
+>
+  <BlogIndexPage lang="en" />
+</BaseLayout>

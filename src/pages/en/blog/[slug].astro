@@ -1,0 +1,47 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogPostPage from '../../../components/BlogPostPage.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((entry) => ({
+    params: { slug: entry.data.slug },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const altHref = `/blog/${entry.data.slug}/`;
+
+const blogSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: entry.data.title,
+  description: entry.data.description,
+  image: new URL(entry.data.coverImage, Astro.site).toString(),
+  datePublished: entry.data.pubDate.toISOString(),
+  dateModified: entry.data.pubDate.toISOString(),
+  author: {
+    '@type': 'Organization',
+    name: entry.data.author,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'Easy Marketing',
+  },
+};
+---
+
+<BaseLayout
+  title={entry.data.seoTitle || entry.data.title}
+  description={entry.data.description}
+  lang="en"
+  altHref={altHref}
+  isSubpage={true}
+  ogImage={entry.data.coverImage}
+  ogType="article"
+  schemaJson={blogSchema}
+>
+  <BlogPostPage entry={entry} routeLang="en" />
+</BaseLayout>
