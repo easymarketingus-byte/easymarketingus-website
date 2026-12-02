@@ -10,6 +10,7 @@ const { lang, altHref } = Astro.props;
 const copy = SITE_COPY[lang];
 const homePrefix = lang === 'vi' ? '/' : '/en/';
 const blogHref = lang === 'vi' ? '/blog/' : '/en/blog/';
+const auditHref = lang === 'vi' ? '/kiem-tra-google-maps/' : '/en/google-maps-audit/';
 const currentFlag = lang === 'vi' ? '/assets/flags/vi.svg' : '/assets/flags/en.svg';
 const currentCode = lang === 'vi' ? 'VI' : 'EN';
 ---
@@ -22,6 +23,7 @@ const currentCode = lang === 'vi' ? 'VI' : 'EN';
 
     <div class="nav-links" id="navLinks">
       <a href={`${homePrefix}#services`}>{copy.nav.services}</a>
+      <a href={auditHref} class="nav-audit-link">{copy.nav.gbpAudit}</a>
       <a href={`${homePrefix}#work`}>{copy.nav.work}</a>
       <a href={`${homePrefix}#process`}>{copy.nav.process}</a>
       <a href={`${homePrefix}#about`}>{copy.nav.about}</a>

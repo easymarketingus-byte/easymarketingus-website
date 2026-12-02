@@ -1,0 +1,343 @@
+---
+import { CONTACT, type Lang } from '../data/site';
+
+interface Props {
+  lang: Lang;
+}
+
+type Priority = 'high' | 'medium' | 'optional';
+type AuditItem = {
+  id: string;
+  priority: Priority;
+  vi: string;
+  en: string;
+  noteVi: string;
+  noteEn: string;
+};
+
+type AuditGroup = {
+  id: string;
+  icon: string;
+  vi: string;
+  en: string;
+  descVi: string;
+  descEn: string;
+  items: AuditItem[];
+};
+
+const { lang } = Astro.props;
+
+const copy = lang === 'vi' ? {
+  eyebrow: 'Công cụ miễn phí · Google Maps',
+  title: 'Google Maps của bạn đang bỏ lỡ khách hàng ở đâu?',
+  intro: 'Tự kiểm tra Google Business Profile theo 40 tiêu chí thực tế. Không cần đăng nhập, tiến độ được lưu ngay trên thiết bị của bạn.',
+  start: 'Bắt đầu kiểm tra miễn phí',
+  managed: 'Easy kiểm tra giúp tôi',
+  proof: ['40 tiêu chí', '8 nhóm tối ưu', 'Lưu tiến độ tự động'],
+  sampleLabel: 'Điểm sức khỏe hồ sơ',
+  sampleStatus: 'Cần cải thiện',
+  sampleIssues: ['Thiếu danh mục phụ', '12 review chưa phản hồi', '30 ngày chưa có bài mới'],
+  urlLabel: 'Link Google Maps của doanh nghiệp',
+  urlPlaceholder: 'Dán link Google Maps để lưu cùng checklist',
+  saveUrl: 'Lưu link',
+  savedUrl: 'Đã lưu link trên thiết bị này.',
+  dashboardEyebrow: 'Bảng điểm của bạn',
+  dashboardTitle: 'Hoàn thành từng mục để tăng điểm hồ sơ',
+  scoreLabel: 'Điểm hiện tại',
+  completed: 'Đã hoàn thành',
+  remaining: 'Còn lại',
+  urgent: 'Ưu tiên cao chưa xong',
+  reset: 'Đặt lại checklist',
+  resetConfirm: 'Bạn có chắc muốn xóa toàn bộ tiến độ checklist?',
+  progress: 'Tiến độ tổng thể',
+  sectionEyebrow: 'Checklist tối ưu',
+  sectionTitle: 'Kiểm tra lần lượt 8 nhóm quan trọng',
+  sectionDesc: 'Chọn Đã hoàn thành khi bạn đã kiểm tra và xác nhận tiêu chí đó đúng với hồ sơ thực tế.',
+  done: 'Đã hoàn thành',
+  labels: { high: 'Ưu tiên cao', medium: 'Quan trọng', optional: 'Nên có' },
+  groupDone: 'hoàn thành',
+  helpEyebrow: 'Không muốn tự làm?',
+  helpTitle: 'Easy Marketing kiểm tra và chăm sóc Google Maps cùng bạn.',
+  helpDesc: 'Đội ngũ Easy sẽ rà soát hồ sơ, lên kế hoạch ưu tiên và duy trì hoạt động đều đặn. Báo giá dựa trên tình trạng hồ sơ và số lượng location.',
+  freeName: 'Checklist Free',
+  freePrice: '0đ',
+  freeItems: ['40 tiêu chí tự kiểm tra', 'Chấm điểm tức thì', 'Tự lưu tiến độ', 'Không cần đăng nhập'],
+  serviceName: 'GBP Growth',
+  servicePrice: 'Báo giá riêng',
+  serviceItems: ['Audit hồ sơ định kỳ', '3 Google Posts mỗi tuần', 'Gợi ý phản hồi review', 'Báo cáo và kế hoạch tháng'],
+  quote: 'Nhận báo giá qua Messenger',
+  quoteNote: 'Không thanh toán trên website · Trao đổi trực tiếp qua Messenger',
+  sourceNote: 'Checklist hỗ trợ rà soát hồ sơ, không phải cam kết thứ hạng Google Maps.',
+} : {
+  eyebrow: 'Free tool · Google Maps',
+  title: 'Where is your Google Business Profile losing customers?',
+  intro: 'Review your profile against 40 practical checks. No login required, and your progress stays saved on this device.',
+  start: 'Start my free checkup',
+  managed: 'Let Easy audit it for me',
+  proof: ['40 checks', '8 optimization areas', 'Auto-saved progress'],
+  sampleLabel: 'Profile health score',
+  sampleStatus: 'Needs improvement',
+  sampleIssues: ['Missing secondary categories', '12 reviews unanswered', 'No new post in 30 days'],
+  urlLabel: 'Your Google Maps link',
+  urlPlaceholder: 'Paste a Google Maps link to save with this checklist',
+  saveUrl: 'Save link',
+  savedUrl: 'Saved on this device.',
+  dashboardEyebrow: 'Your scorecard',
+  dashboardTitle: 'Complete each item to improve profile health',
+  scoreLabel: 'Current score',
+  completed: 'Completed',
+  remaining: 'Remaining',
+  urgent: 'High priority remaining',
+  reset: 'Reset checklist',
+  resetConfirm: 'Are you sure you want to clear all checklist progress?',
+  progress: 'Overall progress',
+  sectionEyebrow: 'Optimization checklist',
+  sectionTitle: 'Review all 8 priority areas',
+  sectionDesc: 'Mark an item complete only after you have verified it against the live business profile.',
+  done: 'Completed',
+  labels: { high: 'High priority', medium: 'Important', optional: 'Nice to have' },
+  groupDone: 'completed',
+  helpEyebrow: 'Prefer expert help?',
+  helpTitle: 'Let Easy Marketing audit and maintain your Google presence.',
+  helpDesc: 'Our team reviews the profile, prioritizes the fixes and keeps it active. Quotes are tailored to profile health and location count.',
+  freeName: 'Free Checklist',
+  freePrice: '$0',
+  freeItems: ['40 self-check criteria', 'Instant scoring', 'Auto-saved progress', 'No login required'],
+  serviceName: 'GBP Growth',
+  servicePrice: 'Custom quote',
+  serviceItems: ['Recurring profile audit', '3 Google Posts per week', 'Review reply recommendations', 'Monthly report and action plan'],
+  quote: 'Get a quote on Messenger',
+  quoteNote: 'No checkout on this website · Speak directly with us on Messenger',
+  sourceNote: 'This checklist supports profile reviews and does not guarantee Google Maps rankings.',
+};
+
+const groups: AuditGroup[] = [
+  {
+    id: 'business-info', icon: '01', vi: 'Thông tin doanh nghiệp', en: 'Business information',
+    descVi: 'Tên, danh mục, liên hệ và giờ hoạt động.', descEn: 'Name, categories, contact details and business hours.',
+    items: [
+      { id: 'real-name', priority: 'high', vi: 'Tên doanh nghiệp đúng với bảng hiệu và thương hiệu thực tế', en: 'Business name matches the real-world brand and signage', noteVi: 'Không thêm thành phố, dịch vụ hoặc từ khóa chỉ để tăng hạng.', noteEn: 'Do not add cities, services or keywords only to influence rankings.' },
+      { id: 'primary-category', priority: 'high', vi: 'Danh mục chính phản ánh đúng dịch vụ cốt lõi', en: 'Primary category accurately reflects the core service', noteVi: 'Chọn danh mục cụ thể nhất mô tả hoạt động chính.', noteEn: 'Choose the most specific category for the main business activity.' },
+      { id: 'secondary-categories', priority: 'medium', vi: 'Đã thêm các danh mục phụ thực sự liên quan', en: 'Relevant secondary categories are added', noteVi: 'Chỉ thêm danh mục có dịch vụ thật tại địa điểm.', noteEn: 'Only use categories for services actually offered at this location.' },
+      { id: 'address', priority: 'high', vi: 'Địa chỉ hoặc vùng phục vụ chính xác', en: 'Address or service area is accurate', noteVi: 'Doanh nghiệp phục vụ tận nơi nên kiểm tra cài đặt vùng phục vụ.', noteEn: 'Service-area businesses should verify their service area settings.' },
+      { id: 'phone', priority: 'high', vi: 'Số điện thoại đang hoạt động và có người trả lời', en: 'Phone number is active and answered', noteVi: 'Ưu tiên số địa phương khi phù hợp.', noteEn: 'Use a local phone number when appropriate.' },
+      { id: 'website', priority: 'high', vi: 'Website dẫn đến đúng trang và hoạt động tốt', en: 'Website link opens the correct working page', noteVi: 'Kiểm tra HTTPS, tốc độ tải và trải nghiệm mobile.', noteEn: 'Check HTTPS, loading speed and mobile experience.' },
+      { id: 'hours', priority: 'high', vi: 'Giờ mở cửa đầy đủ, kể cả giờ đặc biệt', en: 'Business hours and special hours are complete', noteVi: 'Cập nhật ngày lễ và các thay đổi tạm thời.', noteEn: 'Update holidays and temporary schedule changes.' },
+      { id: 'description', priority: 'medium', vi: 'Mô tả doanh nghiệp rõ ràng và đầy đủ', en: 'Business description is clear and complete', noteVi: 'Giải thích doanh nghiệp phục vụ ai, ở đâu và cung cấp gì.', noteEn: 'Explain who you serve, where you operate and what you offer.' },
+    ],
+  },
+  {
+    id: 'media', icon: '02', vi: 'Hình ảnh & video', en: 'Photos and video',
+    descVi: 'Hình ảnh nhận diện, không gian, dịch vụ và đội ngũ.', descEn: 'Brand, location, service and team media.',
+    items: [
+      { id: 'logo', priority: 'high', vi: 'Logo vuông rõ nét và dễ nhận diện', en: 'Square logo is sharp and recognizable', noteVi: 'Kiểm tra khả năng đọc khi hiển thị kích thước nhỏ.', noteEn: 'Make sure it stays recognizable at small sizes.' },
+      { id: 'cover', priority: 'medium', vi: 'Ảnh bìa thể hiện đúng thương hiệu', en: 'Cover photo represents the brand', noteVi: 'Dùng ảnh thật, sáng và có điểm nhấn rõ.', noteEn: 'Use a bright, authentic photo with a clear focal point.' },
+      { id: 'exterior', priority: 'medium', vi: 'Có ảnh mặt tiền, biển hiệu và lối vào', en: 'Exterior, signage and entrance photos are present', noteVi: 'Giúp khách nhận ra địa điểm khi đến.', noteEn: 'Help customers recognize the location on arrival.' },
+      { id: 'interior', priority: 'medium', vi: 'Có ảnh không gian bên trong sạch và đủ sáng', en: 'Interior photos are clean and well lit', noteVi: 'Cho khách thấy trải nghiệm trước khi ghé.', noteEn: 'Show customers what to expect before visiting.' },
+      { id: 'service-photos', priority: 'high', vi: 'Có ít nhất 5–10 ảnh dịch vụ hoặc sản phẩm thật', en: 'At least 5–10 authentic service or product photos', noteVi: 'Ưu tiên ảnh công việc thực tế thay vì stock photo.', noteEn: 'Prioritize real work over generic stock imagery.' },
+      { id: 'recent-media', priority: 'medium', vi: 'Đã bổ sung hình ảnh mới trong 30 ngày gần nhất', en: 'New media was added within the last 30 days', noteVi: 'Duy trì thư viện hình ảnh mới và đúng thực tế.', noteEn: 'Keep the media library current and authentic.' },
+    ],
+  },
+  {
+    id: 'reviews', icon: '03', vi: 'Đánh giá & phản hồi', en: 'Reviews and responses',
+    descVi: 'Uy tín, tốc độ phản hồi và trải nghiệm khách hàng.', descEn: 'Reputation, response speed and customer experience.',
+    items: [
+      { id: 'rating', priority: 'high', vi: 'Điểm đánh giá trung bình từ 4.0 sao trở lên', en: 'Average rating is at least 4.0 stars', noteVi: 'Theo dõi xu hướng điểm, không chỉ nhìn con số hiện tại.', noteEn: 'Track rating trends, not only the current number.' },
+      { id: 'review-response', priority: 'high', vi: 'Đã phản hồi tất cả review quan trọng', en: 'All important reviews have a response', noteVi: 'Phản hồi cả review tích cực và tiêu cực.', noteEn: 'Respond to both positive and negative feedback.' },
+      { id: 'response-time', priority: 'medium', vi: 'Review mới được phản hồi trong khoảng 24–48 giờ', en: 'New reviews are answered within 24–48 hours', noteVi: 'Phản hồi nhanh thể hiện hồ sơ đang được chăm sóc.', noteEn: 'Fast replies show that the profile is actively managed.' },
+      { id: 'negative-review', priority: 'high', vi: 'Review tiêu cực được xử lý bình tĩnh và chuyên nghiệp', en: 'Negative reviews are handled calmly and professionally', noteVi: 'Không tranh luận hoặc công khai thông tin cá nhân.', noteEn: 'Never argue or disclose personal information publicly.' },
+      { id: 'review-link', priority: 'medium', vi: 'Có link hoặc QR code xin review thật từ khách hàng', en: 'A review link or QR code is available for real customers', noteVi: 'Xin đánh giá trung thực, không mua review.', noteEn: 'Ask for honest feedback and never purchase reviews.' },
+      { id: 'recent-reviews', priority: 'medium', vi: 'Có review mới phát sinh đều đặn', en: 'New reviews arrive consistently', noteVi: 'Tính đều đặn quan trọng hơn một đợt tăng bất thường.', noteEn: 'Consistency is healthier than sudden unnatural spikes.' },
+    ],
+  },
+  {
+    id: 'posts', icon: '04', vi: 'Google Posts', en: 'Google Posts',
+    descVi: 'Nội dung cập nhật, ưu đãi, sự kiện và CTA.', descEn: 'Updates, offers, events and calls to action.',
+    items: [
+      { id: 'post-frequency', priority: 'high', vi: 'Đang đăng bài đều đặn ít nhất 1–2 lần mỗi tuần', en: 'Posts are published consistently at least 1–2 times weekly', noteVi: 'Gói chăm sóc Easy duy trì 3 bài mỗi tuần.', noteEn: 'Easy’s managed plan maintains 3 posts each week.' },
+      { id: 'post-image', priority: 'medium', vi: 'Mỗi bài có hình ảnh phù hợp', en: 'Every post includes relevant media', noteVi: 'Ảnh nên rõ, đúng thương hiệu và đúng nội dung.', noteEn: 'Media should be clear, on-brand and relevant.' },
+      { id: 'post-cta', priority: 'medium', vi: 'Bài đăng có CTA phù hợp', en: 'Posts use a relevant call to action', noteVi: 'Ví dụ: Đặt lịch, Gọi ngay hoặc Tìm hiểu thêm.', noteEn: 'Examples include Book, Call or Learn more.' },
+      { id: 'offers-events', priority: 'optional', vi: 'Đã dùng bài Ưu đãi hoặc Sự kiện khi phù hợp', en: 'Offer or Event posts are used when relevant', noteVi: 'Nêu rõ điều kiện và thời gian áp dụng.', noteEn: 'State terms and valid dates clearly.' },
+      { id: 'local-content', priority: 'medium', vi: 'Nội dung đề cập dịch vụ và khu vực một cách tự nhiên', en: 'Content naturally mentions services and local area', noteVi: 'Viết cho khách hàng trước, không nhồi từ khóa.', noteEn: 'Write for customers first and avoid keyword stuffing.' },
+    ],
+  },
+  {
+    id: 'services', icon: '05', vi: 'Sản phẩm & dịch vụ', en: 'Products and services',
+    descVi: 'Danh mục dịch vụ, menu, giá và khả năng chuyển đổi.', descEn: 'Services, menus, pricing and conversion paths.',
+    items: [
+      { id: 'service-list', priority: 'high', vi: 'Danh sách dịch vụ chính đã được khai báo đầy đủ', en: 'Core services are listed completely', noteVi: 'Dùng tên dịch vụ khách hàng thực sự tìm kiếm.', noteEn: 'Use service names customers actually search for.' },
+      { id: 'service-description', priority: 'medium', vi: 'Mỗi dịch vụ có mô tả dễ hiểu', en: 'Each service has a clear description', noteVi: 'Nêu lợi ích, đối tượng và điểm khác biệt.', noteEn: 'Explain the benefit, audience and differentiator.' },
+      { id: 'pricing-info', priority: 'optional', vi: 'Có giá hoặc khoảng giá khi phù hợp', en: 'Prices or price ranges are shown when appropriate', noteVi: 'Thông tin rõ ràng giúp khách ra quyết định nhanh hơn.', noteEn: 'Clear pricing helps customers decide faster.' },
+      { id: 'booking-link', priority: 'high', vi: 'Link đặt lịch, đặt bàn hoặc đặt món đang hoạt động', en: 'Booking, reservation or ordering link is working', noteVi: 'Mở thử đường dẫn trên cả mobile và desktop.', noteEn: 'Test the destination on both mobile and desktop.' },
+    ],
+  },
+  {
+    id: 'attributes', icon: '06', vi: 'Thuộc tính hồ sơ', en: 'Profile attributes',
+    descVi: 'Tiện ích, phương thức phục vụ và đặc điểm doanh nghiệp.', descEn: 'Amenities, service options and business characteristics.',
+    items: [
+      { id: 'attributes-complete', priority: 'medium', vi: 'Các thuộc tính liên quan đã được điền đầy đủ', en: 'Relevant attributes are completed', noteVi: 'Ví dụ: bãi đỗ xe, thanh toán, tiếp cận xe lăn.', noteEn: 'Examples include parking, payment and accessibility.' },
+      { id: 'service-options', priority: 'medium', vi: 'Phương thức phục vụ đúng với thực tế', en: 'Service options match real operations', noteVi: 'Kiểm tra tại chỗ, giao hàng, mang đi hoặc đặt hẹn.', noteEn: 'Verify dine-in, delivery, takeout or appointment options.' },
+      { id: 'business-identity', priority: 'optional', vi: 'Thông tin “Từ doanh nghiệp” được cập nhật nếu phù hợp', en: '“From the business” details are updated when relevant', noteVi: 'Chỉ chọn những thuộc tính có thể xác minh.', noteEn: 'Only select attributes that can be verified.' },
+    ],
+  },
+  {
+    id: 'local-seo', icon: '07', vi: 'Local SEO & website', en: 'Local SEO and website',
+    descVi: 'Tính nhất quán, schema và tín hiệu địa phương.', descEn: 'Consistency, schema and local relevance signals.',
+    items: [
+      { id: 'verified', priority: 'high', vi: 'Google Business Profile đã được xác minh', en: 'Google Business Profile is verified', noteVi: 'Kiểm tra quyền sở hữu và quyền quản lý hồ sơ.', noteEn: 'Confirm ownership and manager access.' },
+      { id: 'nap-consistency', priority: 'high', vi: 'Tên, địa chỉ, điện thoại nhất quán trên website và social', en: 'Name, address and phone are consistent across web and social', noteVi: 'Kiểm tra cả Facebook, Yelp và thư mục ngành.', noteEn: 'Review Facebook, Yelp and relevant directories too.' },
+      { id: 'schema', priority: 'medium', vi: 'Website có LocalBusiness schema hợp lệ', en: 'Website has valid LocalBusiness structured data', noteVi: 'Schema cần khớp với thông tin trên GBP.', noteEn: 'Structured data should match the live GBP information.' },
+      { id: 'maps-embed', priority: 'optional', vi: 'Website có bản đồ hoặc chỉ đường đến đúng địa điểm', en: 'Website includes a map or directions to the correct location', noteVi: 'Kiểm tra pin bản đồ có trùng địa chỉ hay không.', noteEn: 'Confirm that the map pin matches the business address.' },
+      { id: 'local-page', priority: 'medium', vi: 'Website có nội dung rõ về dịch vụ và khu vực phục vụ', en: 'Website clearly explains services and service area', noteVi: 'Mỗi location nên có nội dung riêng nếu cần.', noteEn: 'Use a dedicated location page when appropriate.' },
+    ],
+  },
+  {
+    id: 'tracking', icon: '08', vi: 'Theo dõi & cải thiện', en: 'Tracking and improvement',
+    descVi: 'Đo lường hiệu suất và duy trì tối ưu liên tục.', descEn: 'Measure performance and maintain ongoing improvements.',
+    items: [
+      { id: 'performance-review', priority: 'medium', vi: 'Đang kiểm tra hiệu suất Google Business hàng tháng', en: 'Google Business performance is reviewed monthly', noteVi: 'Theo dõi cuộc gọi, website click và yêu cầu chỉ đường.', noteEn: 'Track calls, website clicks and direction requests.' },
+      { id: 'utm', priority: 'optional', vi: 'Link website có UTM để đo traffic từ Google Maps', en: 'Website link uses UTM tracking for Google Maps traffic', noteVi: 'Giúp phân biệt traffic GBP trong Analytics.', noteEn: 'Separate GBP traffic clearly inside Analytics.' },
+      { id: 'monthly-plan', priority: 'medium', vi: 'Có kế hoạch cải thiện và KPI cho tháng tiếp theo', en: 'A monthly action plan and KPIs are defined', noteVi: 'Ưu tiên 3–5 việc có tác động cao nhất.', noteEn: 'Prioritize the 3–5 actions with the greatest impact.' },
+    ],
+  },
+];
+
+const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
+---
+
+<div class="audit-page" data-audit-root data-lang={lang} data-total={totalItems} data-reset-confirm={copy.resetConfirm}>
+  <section class="audit-hero">
+    <div class="container audit-hero-grid">
+      <div class="audit-hero-copy">
+        <p class="audit-eyebrow">{copy.eyebrow}</p>
+        <h1>{copy.title}</h1>
+        <p class="audit-hero-intro">{copy.intro}</p>
+        <div class="audit-hero-actions">
+          <a href="#audit-checklist" class="btn btn--primary">{copy.start}</a>
+          <a href="#audit-service" class="btn btn--ghost">{copy.managed}</a>
+        </div>
+        <ul class="audit-proof" aria-label="Checklist highlights">
+          {copy.proof.map((item) => <li>{item}</li>)}
+        </ul>
+      </div>
+
+      <div class="audit-preview" aria-hidden="true">
+        <div class="audit-preview-top">
+          <span class="audit-preview-dot"></span>
+          <span>Easy GBP Checkup</span>
+          <span class="audit-preview-live">LIVE</span>
+        </div>
+        <div class="audit-preview-body">
+          <div class="audit-sample-score">
+            <div class="audit-sample-ring"><strong>72</strong><span>/100</span></div>
+            <div><small>{copy.sampleLabel}</small><strong>{copy.sampleStatus}</strong></div>
+          </div>
+          <div class="audit-sample-list">
+            {copy.sampleIssues.map((issue, index) => (
+              <div><span>{String(index + 1).padStart(2, '0')}</span><p>{issue}</p><b>!</b></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="audit-workspace" id="audit-checklist">
+    <div class="container">
+      <div class="audit-link-card">
+        <div>
+          <label for="gbpBusinessUrl">{copy.urlLabel}</label>
+          <p>{lang === 'vi' ? 'Tùy chọn · dùng để mở lại đúng hồ sơ trong lúc kiểm tra.' : 'Optional · keeps the correct profile handy while you work.'}</p>
+        </div>
+        <div class="audit-url-row">
+          <input id="gbpBusinessUrl" type="url" inputmode="url" placeholder={copy.urlPlaceholder} autocomplete="url" />
+          <button type="button" class="btn btn--outline audit-save-url" data-audit-save-url>{copy.saveUrl}</button>
+        </div>
+        <span class="audit-save-status" data-audit-save-status aria-live="polite">{copy.savedUrl}</span>
+      </div>
+
+      <div class="audit-dashboard">
+        <div class="audit-dashboard-copy">
+          <p class="audit-eyebrow">{copy.dashboardEyebrow}</p>
+          <h2>{copy.dashboardTitle}</h2>
+          <div class="audit-progress-meta"><span>{copy.progress}</span><strong data-audit-percent>0%</strong></div>
+          <div class="audit-progress-track"><span data-audit-progress></span></div>
+        </div>
+        <div class="audit-score-card">
+          <div class="audit-score-ring" data-audit-score-ring><strong data-audit-score>0</strong><span>/100</span></div>
+          <span>{copy.scoreLabel}</span>
+        </div>
+        <div class="audit-stats">
+          <div><strong data-audit-completed>0</strong><span>{copy.completed}</span></div>
+          <div><strong data-audit-remaining>{totalItems}</strong><span>{copy.remaining}</span></div>
+          <div><strong data-audit-urgent>0</strong><span>{copy.urgent}</span></div>
+        </div>
+        <button type="button" class="audit-reset" data-audit-reset>{copy.reset}</button>
+      </div>
+
+      <div class="audit-section-heading">
+        <p class="audit-eyebrow">{copy.sectionEyebrow}</p>
+        <h2>{copy.sectionTitle}</h2>
+        <p>{copy.sectionDesc}</p>
+      </div>
+
+      <div class="audit-groups">
+        {groups.map((group, groupIndex) => (
+          <details class="audit-group" open={groupIndex === 0} data-audit-group={group.id}>
+            <summary>
+              <span class="audit-group-icon">{group.icon}</span>
+              <span class="audit-group-title">
+                <strong>{lang === 'vi' ? group.vi : group.en}</strong>
+                <small>{lang === 'vi' ? group.descVi : group.descEn}</small>
+              </span>
+              <span class="audit-group-count"><b data-audit-group-done>0</b>/{group.items.length} {copy.groupDone}</span>
+              <span class="audit-chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="audit-items">
+              {group.items.map((item) => (
+                <label class="audit-item" data-priority={item.priority}>
+                  <input type="checkbox" value={item.id} data-audit-checkbox />
+                  <span class="audit-checkbox" aria-hidden="true"></span>
+                  <span class="audit-item-copy">
+                    <span class={`audit-priority audit-priority--${item.priority}`}>{copy.labels[item.priority]}</span>
+                    <strong>{lang === 'vi' ? item.vi : item.en}</strong>
+                    <small>{lang === 'vi' ? item.noteVi : item.noteEn}</small>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <p class="audit-disclaimer">{copy.sourceNote}</p>
+    </div>
+  </section>
+
+  <section class="audit-service" id="audit-service">
+    <div class="container">
+      <div class="audit-service-head">
+        <p class="audit-eyebrow">{copy.helpEyebrow}</p>
+        <h2>{copy.helpTitle}</h2>
+        <p>{copy.helpDesc}</p>
+      </div>
+      <div class="audit-plans">
+        <article class="audit-plan-card">
+          <span class="audit-plan-kicker">DIY</span>
+          <h3>{copy.freeName}</h3>
+          <p class="audit-plan-price">{copy.freePrice}</p>
+          <ul>{copy.freeItems.map((item) => <li>{item}</li>)}</ul>
+          <a href="#audit-checklist" class="btn btn--outline">{copy.start}</a>
+        </article>
+        <article class="audit-plan-card audit-plan-card--featured">
+          <span class="audit-plan-kicker">MONTHLY CARE</span>
+          <h3>{copy.serviceName}</h3>
+          <p class="audit-plan-price">{copy.servicePrice}</p>
+          <ul>{copy.serviceItems.map((item) => <li>{item}</li>)}</ul>
+          <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">{copy.quote}</a>
+          <small class="audit-quote-note">{copy.quoteNote}</small>
+        </article>
+      </div>
+    </div>
+  </section>
+</div>

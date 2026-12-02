@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import GbpAuditPage from '../components/GbpAuditPage.astro';
+
+const title = 'Checklist kiểm tra Google Maps miễn phí | Easy Marketing';
+const description = 'Tự kiểm tra Google Business Profile theo 40 tiêu chí, chấm điểm tức thì và nhận tư vấn chăm sóc Google Maps qua Messenger.';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="vi"
+  altHref="/en/google-maps-audit/"
+  isSubpage={true}
+>
+  <GbpAuditPage lang="vi" />
+</BaseLayout>

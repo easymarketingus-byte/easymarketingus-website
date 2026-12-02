@@ -20,6 +20,7 @@ export const SITE_COPY = {
       'Giải pháp marketing 360° cho tiệm Nails, Spa, Salon & Nhà hàng tại Hoa Kỳ: Social Media, Local SEO, Google Maps, Paid Ads và Quản lý Review 5 sao.',
     nav: {
       services: 'Dịch Vụ',
+      gbpAudit: 'Check Maps',
       work: 'Portfolio',
       process: 'Quy Trình',
       about: 'Về Chúng Tôi',
@@ -425,6 +426,7 @@ export const SITE_COPY = {
       '360° marketing solutions for Nails, Spa, Salon & Restaurant owners across the U.S.: Social Media, Local SEO, Google Maps, Paid Ads & Reputation Management.',
     nav: {
       services: 'Services',
+      gbpAudit: 'GBP Audit',
       work: 'Portfolio',
       process: 'Process',
       about: 'About Us',

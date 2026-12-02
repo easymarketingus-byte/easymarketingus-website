@@ -40,6 +40,7 @@ function initAll() {
     initCounters();
     initTestiCarousel();
     initBlogFilter();
+    initGbpChecklist();
 
     if (typeof gsap !== 'undefined' && document.querySelector('.hero-label')) {
         initHeroGSAP();
@@ -327,4 +328,116 @@ function initBlogFilter() {
             });
         });
     });
+}
+
+function initGbpChecklist() {
+    const root = document.querySelector('[data-audit-root]');
+    if (!root) return;
+
+    const lang = root.getAttribute('data-lang') || 'vi';
+    const storageKey = `easy-gbp-checklist-v1-${lang}`;
+    const urlKey = 'easy-gbp-business-url-v1';
+    const checkboxes = Array.from(root.querySelectorAll('[data-audit-checkbox]'));
+    const scoreEl = root.querySelector('[data-audit-score]');
+    const scoreRing = root.querySelector('[data-audit-score-ring]');
+    const percentEl = root.querySelector('[data-audit-percent]');
+    const progressEl = root.querySelector('[data-audit-progress]');
+    const completedEl = root.querySelector('[data-audit-completed]');
+    const remainingEl = root.querySelector('[data-audit-remaining]');
+    const urgentEl = root.querySelector('[data-audit-urgent]');
+    const resetButton = root.querySelector('[data-audit-reset]');
+    const urlInput = root.querySelector('#gbpBusinessUrl');
+    const saveUrlButton = root.querySelector('[data-audit-save-url]');
+    const saveUrlStatus = root.querySelector('[data-audit-save-status]');
+
+    const weights = { high: 3, medium: 2, optional: 1 };
+
+    function readProgress() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+            return Array.isArray(saved) ? new Set(saved) : new Set();
+        } catch (_) {
+            return new Set();
+        }
+    }
+
+    const savedProgress = readProgress();
+    checkboxes.forEach((checkbox) => {
+        checkbox.checked = savedProgress.has(checkbox.value);
+    });
+
+    if (urlInput) {
+        urlInput.value = localStorage.getItem(urlKey) || '';
+    }
+
+    function updateAudit() {
+        let earnedWeight = 0;
+        let totalWeight = 0;
+        let completed = 0;
+        let urgentRemaining = 0;
+        const completedIds = [];
+
+        checkboxes.forEach((checkbox) => {
+            const item = checkbox.closest('.audit-item');
+            const priority = item ? item.getAttribute('data-priority') : 'optional';
+            const weight = weights[priority] || 1;
+            totalWeight += weight;
+
+            if (checkbox.checked) {
+                completed += 1;
+                earnedWeight += weight;
+                completedIds.push(checkbox.value);
+            } else if (priority === 'high') {
+                urgentRemaining += 1;
+            }
+        });
+
+        const score = totalWeight ? Math.round((earnedWeight / totalWeight) * 100) : 0;
+        const percent = checkboxes.length ? Math.round((completed / checkboxes.length) * 100) : 0;
+
+        if (scoreEl) scoreEl.textContent = String(score);
+        if (scoreRing) scoreRing.style.setProperty('--score', `${score * 3.6}deg`);
+        if (percentEl) percentEl.textContent = `${percent}%`;
+        if (progressEl) progressEl.style.width = `${percent}%`;
+        if (completedEl) completedEl.textContent = String(completed);
+        if (remainingEl) remainingEl.textContent = String(checkboxes.length - completed);
+        if (urgentEl) urgentEl.textContent = String(urgentRemaining);
+
+        root.querySelectorAll('[data-audit-group]').forEach((group) => {
+            const groupDone = group.querySelector('[data-audit-group-done]');
+            const checked = group.querySelectorAll('[data-audit-checkbox]:checked').length;
+            if (groupDone) groupDone.textContent = String(checked);
+        });
+
+        localStorage.setItem(storageKey, JSON.stringify(completedIds));
+    }
+
+    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateAudit));
+
+    if (resetButton) {
+        resetButton.addEventListener('click', () => {
+            const message = root.getAttribute('data-reset-confirm') || 'Reset checklist?';
+            if (!window.confirm(message)) return;
+            checkboxes.forEach((checkbox) => { checkbox.checked = false; });
+            localStorage.removeItem(storageKey);
+            updateAudit();
+        });
+    }
+
+    if (saveUrlButton && urlInput) {
+        saveUrlButton.addEventListener('click', () => {
+            const value = urlInput.value.trim();
+            if (value && !urlInput.checkValidity()) {
+                urlInput.reportValidity();
+                return;
+            }
+            localStorage.setItem(urlKey, value);
+            if (saveUrlStatus) {
+                saveUrlStatus.classList.add('is-visible');
+                window.setTimeout(() => saveUrlStatus.classList.remove('is-visible'), 2600);
+            }
+        });
+    }
+
+    updateAudit();
 }

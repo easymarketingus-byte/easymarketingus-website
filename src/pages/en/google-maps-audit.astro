@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GbpAuditPage from '../../components/GbpAuditPage.astro';
+
+const title = 'Free Google Business Profile Checklist | Easy Marketing';
+const description = 'Review your Google Business Profile against 40 practical checks, get an instant score and request managed Google Maps support on Messenger.';
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  lang="en"
+  altHref="/kiem-tra-google-maps/"
+  isSubpage={true}
+>
+  <GbpAuditPage lang="en" />
+</BaseLayout>
