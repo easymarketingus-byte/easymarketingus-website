@@ -2,8 +2,24 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GbpAuditPage from '../../components/GbpAuditPage.astro';
 
-const title = 'Free Google Business Profile Checklist | Easy Marketing';
-const description = 'Review your Google Business Profile against 40 practical checks, get an instant score and request managed Google Maps support on Messenger.';
+const title = 'Free Google Business Profile Audit (40-Point Checklist) | Easy Marketing';
+const description =
+  'Audit your Google Business Profile for nail salons, spas and restaurants with 40 local SEO checks. Get an instant profile health score — no login required.';
+
+const toolSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Free Google Business Profile Audit Checklist — Easy Marketing',
+  url: 'https://easymarketingus.com/en/google-maps-audit/',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  inLanguage: 'en-US',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 ---
 
 <BaseLayout
@@ -12,6 +28,7 @@ const description = 'Review your Google Business Profile against 40 practical ch
   lang="en"
   altHref="/kiem-tra-google-maps/"
   isSubpage={true}
+  schemaJson={toolSchema}
 >
   <GbpAuditPage lang="en" />
 </BaseLayout>

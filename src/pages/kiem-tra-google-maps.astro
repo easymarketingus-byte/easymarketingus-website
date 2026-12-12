@@ -2,8 +2,24 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import GbpAuditPage from '../components/GbpAuditPage.astro';
 
-const title = 'Checklist kiểm tra Google Maps miễn phí | Easy Marketing';
-const description = 'Tự kiểm tra Google Business Profile theo 40 tiêu chí, chấm điểm tức thì và nhận tư vấn chăm sóc Google Maps qua Messenger.';
+const title = 'Kiểm Tra Google Maps Miễn Phí (40 Tiêu Chí SEO) | Easy Marketing';
+const description =
+  'Tự kiểm tra Google Business Profile cho tiệm Nail, Spa & Nhà hàng theo 40 tiêu chí thực tế. Chấm điểm tức thì, không cần đăng nhập và nhận tư vấn miễn phí.';
+
+const toolSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'Checklist Kiểm Tra Google Maps Miễn Phí — Easy Marketing',
+  url: 'https://easymarketingus.com/kiem-tra-google-maps/',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  inLanguage: 'vi-VN',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+};
 ---
 
 <BaseLayout
@@ -12,6 +28,7 @@ const description = 'Tự kiểm tra Google Business Profile theo 40 tiêu chí,
   lang="vi"
   altHref="/en/google-maps-audit/"
   isSubpage={true}
+  schemaJson={toolSchema}
 >
   <GbpAuditPage lang="vi" />
 </BaseLayout>

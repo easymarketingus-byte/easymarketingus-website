@@ -1,4 +1,4 @@
-# Redirect legacy WordPress page URLs cleanly
+# Redirect legacy WordPress page URLs cleanly (VI)
 /dich-vu /#services 301
 /dich-vu/ /#services 301
 /chi-tiet-dich-vu /#services 301
@@ -15,3 +15,52 @@
 /tin-tuc/ /blog/ 301
 /trang-chu / 301
 /trang-chu/ / 301
+
+# Redirect legacy WordPress page URLs cleanly (EN)
+/en/dich-vu /en/#services 301
+/en/dich-vu/ /en/#services 301
+/en/chi-tiet-dich-vu /en/#services 301
+/en/chi-tiet-dich-vu/ /en/#services 301
+/en/gioi-thieu /en/#about 301
+/en/gioi-thieu/ /en/#about 301
+/en/doi-ngu /en/#about 301
+/en/doi-ngu/ /en/#about 301
+/en/faq /en/#faq 301
+/en/faq/ /en/#faq 301
+/en/lien-he /en/#contact 301
+/en/lien-he/ /en/#contact 301
+/en/tin-tuc /en/blog/ 301
+/en/tin-tuc/ /en/blog/ 301
+/en/trang-chu /en/ 301
+/en/trang-chu/ /en/ 301
+
+# Redirect legacy WordPress junk URLs
+/temp-executor-xyz-2 / 301
+/temp-executor-xyz-2/ / 301
+/en/temp-executor-xyz-2 /en/ 301
+/en/temp-executor-xyz-2/ /en/ 301
+
+# Redirect common contact URLs found in GA4 traffic
+/contact /#contact 301
+/contact/ /#contact 301
+/contact-us /#contact 301
+/contact-us/ /#contact 301
+/contactus /#contact 301
+/contactus/ /#contact 301
+/en/contact /en/#contact 301
+/en/contact/ /en/#contact 301
+/en/contact-us /en/#contact 301
+/en/contact-us/ /en/#contact 301
+/en/contactus /en/#contact 301
+/en/contactus/ /en/#contact 301
+
+# Redirect legacy WordPress sitemaps to Astro sitemap
+/sitemap_index.xml /sitemap-index.xml 301
+/page-sitemap.xml /sitemap-index.xml 301
+/post-sitemap.xml /sitemap-index.xml 301
+
+# Redirect mismatched language blog slugs to canonical URLs
+/en/blog/cach-xoa-review-1-sao-google-map-tiem-nail /en/blog/how-to-remove-1-star-google-review-nail-salon/ 301
+/en/blog/cach-xoa-review-1-sao-google-map-tiem-nail/ /en/blog/how-to-remove-1-star-google-review-nail-salon/ 301
+/blog/ai-search-optimization-local-businesses /en/blog/ai-search-optimization-local-businesses/ 301
+/blog/ai-search-optimization-local-businesses/ /en/blog/ai-search-optimization-local-businesses/ 301

@@ -4,7 +4,7 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import BlogPostPage from '../../../components/BlogPostPage.astro';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
+  const posts = await getCollection('blog', ({ data }) => data.lang === 'en');
   return posts.map((entry) => ({
     params: { slug: entry.data.slug },
     props: { entry },
@@ -12,11 +12,14 @@ export async function getStaticPaths() {
 }
 
 const { entry } = Astro.props;
-const altHref = `/blog/${entry.data.slug}/`;
+const altHref = entry.data.alternateSlug
+  ? `/blog/${entry.data.alternateSlug}/`
+  : '/blog/';
 
 const blogSchema = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
+  inLanguage: 'en-US',
   headline: entry.data.title,
   description: entry.data.description,
   image: new URL(entry.data.coverImage, Astro.site).toString(),
@@ -29,6 +32,14 @@ const blogSchema = {
   publisher: {
     '@type': 'Organization',
     name: 'Easy Marketing',
+    logo: {
+      '@type': 'ImageObject',
+      url: 'https://easymarketingus.com/assets/images/logo.png',
+    },
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': new URL(`/en/blog/${entry.data.slug}/`, Astro.site).toString(),
   },
 };
 ---

@@ -14,9 +14,17 @@ const { Content } = await render(entry);
 const homeHref = routeLang === 'vi' ? '/' : '/en/';
 const blogHref = routeLang === 'vi' ? '/blog/' : '/en/blog/';
 
-const otherPosts = (await getCollection('blog'))
-  .filter((p) => p.data.slug !== entry.data.slug)
-  .slice(0, 3);
+const allPosts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+const sameLangPosts = allPosts.filter(
+  (p) => p.data.lang === entry.data.lang && p.data.slug !== entry.data.slug
+);
+const otherPosts = (
+  sameLangPosts.length > 0
+    ? sameLangPosts
+    : allPosts.filter((p) => p.data.slug !== entry.data.slug)
+).slice(0, 3);
 
 const formatDate = (date: Date) =>
   new Intl.DateTimeFormat(entry.data.lang === 'vi' ? 'vi-VN' : 'en-US', {
@@ -78,7 +86,7 @@ const formatDate = (date: Date) =>
           <div class="blog-grid">
             {otherPosts.map((post) => {
               const postHref =
-                routeLang === 'en' && post.data.lang === 'en'
+                post.data.lang === 'en'
                   ? `/en/blog/${post.data.slug}/`
                   : `/blog/${post.data.slug}/`;
               return (

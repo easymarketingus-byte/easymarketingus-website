@@ -41,10 +41,88 @@ function initAll() {
     initTestiCarousel();
     initBlogFilter();
     initGbpChecklist();
+    initAnalyticsTracking();
 
     if (typeof gsap !== 'undefined' && document.querySelector('.hero-label')) {
         initHeroGSAP();
     }
+}
+
+function trackGaEvent(eventName, params = {}) {
+    if (typeof window.gtag !== 'function') return;
+    window.gtag('event', eventName, {
+        page_path: window.location.pathname,
+        language: document.documentElement.lang || 'vi',
+        ...params,
+    });
+}
+
+function getLinkLocation(link) {
+    if (link.classList.contains('messenger-fab')) return 'floating_fab';
+    if (link.closest('#header')) return 'header';
+    if (link.closest('#hero')) return 'hero';
+    if (link.closest('#pricing')) return 'pricing';
+    if (link.closest('.cta')) return 'home_cta';
+    if (link.closest('#contact, footer')) return 'footer';
+    if (link.closest('.article-cta-box')) return 'blog_cta';
+    if (link.closest('.article-content')) return 'article_body';
+    if (link.closest('#audit-service')) return 'gbp_audit_service';
+    if (link.closest('[data-audit-root]')) return 'gbp_audit';
+    return 'page';
+}
+
+function initAnalyticsTracking() {
+    document.addEventListener('click', (e) => {
+        const target = e.target;
+        if (!(target instanceof Element)) return;
+        const link = target.closest('a[href]');
+        if (!link) return;
+
+        const href = (link.getAttribute('href') || '').trim();
+        if (!href) return;
+
+        const location = getLinkLocation(link);
+        const linkText = (link.textContent || link.getAttribute('aria-label') || '').trim().slice(0, 80);
+
+        if (href.includes('m.me/')) {
+            trackGaEvent('click_messenger', {
+                link_location: location,
+                link_text: linkText,
+            });
+            return;
+        }
+
+        if (href.startsWith('tel:')) {
+            trackGaEvent('click_phone', {
+                link_location: location,
+                phone_number: href.replace(/^tel:/i, ''),
+            });
+            return;
+        }
+
+        if (href.startsWith('mailto:')) {
+            trackGaEvent('click_email', {
+                link_location: location,
+            });
+            return;
+        }
+
+        const socialMap = [
+            ['facebook.com', 'facebook'],
+            ['instagram.com', 'instagram'],
+            ['tiktok.com', 'tiktok'],
+            ['youtube.com', 'youtube'],
+        ];
+        for (const [host, network] of socialMap) {
+            if (href.includes(host)) {
+                trackGaEvent('click_social', {
+                    social_network: network,
+                    link_location: location,
+                });
+                return;
+            }
+        }
+    });
 }
 
 function initHeader() {
@@ -351,6 +429,8 @@ function initGbpChecklist() {
     const saveUrlStatus = root.querySelector('[data-audit-save-status]');
 
     const weights = { high: 3, medium: 2, optional: 1 };
+    let auditStartTracked = false;
+    const trackedMilestones = new Set();
 
     function readProgress() {
         try {
@@ -412,7 +492,27 @@ function initGbpChecklist() {
         localStorage.setItem(storageKey, JSON.stringify(completedIds));
     }
 
-    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', updateAudit));
+    checkboxes.forEach((checkbox) => checkbox.addEventListener('change', () => {
+        updateAudit();
+        const checkedCount = checkboxes.filter((c) => c.checked).length;
+        const pct = checkboxes.length ? Math.round((checkedCount / checkboxes.length) * 100) : 0;
+        const scoreVal = scoreEl ? parseInt(scoreEl.textContent || '0', 10) : 0;
+
+        if (!auditStartTracked && checkedCount > 0) {
+            auditStartTracked = true;
+            trackGaEvent('gbp_audit_start', { completed_count: checkedCount });
+        }
+
+        [25, 50, 100].forEach((milestone) => {
+            if (pct >= milestone && !trackedMilestones.has(milestone)) {
+                trackedMilestones.add(milestone);
+                trackGaEvent('gbp_audit_milestone', {
+                    milestone_percent: milestone,
+                    audit_score: scoreVal,
+                });
+            }
+        });
+    }));
 
     if (resetButton) {
         resetButton.addEventListener('click', () => {
@@ -432,6 +532,9 @@ function initGbpChecklist() {
                 return;
             }
             localStorage.setItem(urlKey, value);
+            if (value) {
+                trackGaEvent('gbp_audit_save_url', { has_url: true });
+            }
             if (saveUrlStatus) {
                 saveUrlStatus.classList.add('is-visible');
                 window.setTimeout(() => saveUrlStatus.classList.remove('is-visible'), 2600);

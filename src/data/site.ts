@@ -15,9 +15,9 @@ export const CONTACT = {
 
 export const SITE_COPY = {
   vi: {
-    metaTitle: 'Easy Marketing — Chuyên Marketing Nails, Spa, Salon & Nhà Hàng tại Mỹ',
+    metaTitle: 'Easy Marketing — Marketing Tiệm Nail, Spa & Nhà Hàng Tại Mỹ',
     metaDesc:
-      'Giải pháp marketing 360° cho tiệm Nails, Spa, Salon & Nhà hàng tại Hoa Kỳ: Social Media, Local SEO, Google Maps, Paid Ads và Quản lý Review 5 sao.',
+      'Công ty marketing chuyên cho tiệm Nail, Spa & Nhà hàng tại Mỹ: Local SEO, Google Maps, xử lý review 1 sao, Social Media & Ads. Kiểm tra Maps miễn phí.',
     nav: {
       services: 'Dịch Vụ',
       gbpAudit: 'Check Maps',
@@ -421,9 +421,9 @@ export const SITE_COPY = {
     },
   },
   en: {
-    metaTitle: 'Easy Marketing — Marketing Agency for Nails, Spa, Salon & Restaurants in the US',
+    metaTitle: 'Easy Marketing US — Nail Salon, Spa & Restaurant Marketing',
     metaDesc:
-      '360° marketing solutions for Nails, Spa, Salon & Restaurant owners across the U.S.: Social Media, Local SEO, Google Maps, Paid Ads & Reputation Management.',
+      'Grow your U.S. nail salon, spa or restaurant with Easy Marketing. Local SEO, Google Maps, 5-star review management, social media & ads. Free Maps audit.',
     nav: {
       services: 'Services',
       gbpAudit: 'GBP Audit',

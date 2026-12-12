@@ -1,9 +1,47 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import HomePage from '../../components/HomePage.astro';
-import { SITE_COPY } from '../../data/site';
+import { CONTACT, SITE_COPY } from '../../data/site';
 
 const copy = SITE_COPY.en;
+
+const homeSchema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'ProfessionalService',
+    name: 'Easy Marketing',
+    url: 'https://easymarketingus.com/en/',
+    logo: 'https://easymarketingus.com/assets/images/logo.png',
+    telephone: '+1-347-343-7224',
+    email: 'easymarketingus@gmail.com',
+    areaServed: ['United States', 'Canada'],
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: '1327 Morganton Rd',
+      addressLocality: 'Fayetteville',
+      addressRegion: 'NC',
+      addressCountry: 'US',
+    },
+    sameAs: [
+      CONTACT.facebookUrl,
+      CONTACT.instagramUrl,
+      CONTACT.tiktokUrl,
+      CONTACT.youtubeUrl,
+    ],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: copy.faq.items.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  },
+];
 ---
 
 <BaseLayout
@@ -11,6 +49,7 @@ const copy = SITE_COPY.en;
   description={copy.metaDesc}
   lang="en"
   altHref="/"
+  schemaJson={homeSchema}
 >
   <HomePage lang="en" />
 </BaseLayout>

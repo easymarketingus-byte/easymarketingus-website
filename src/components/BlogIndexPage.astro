@@ -13,11 +13,9 @@ const allPosts = (await getCollection('blog')).sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 
-// Prioritize current language posts first, still include all articles so nothing is hidden
-const orderedPosts = [
-  ...allPosts.filter((p) => p.data.lang === lang),
-  ...allPosts.filter((p) => p.data.lang !== lang),
-];
+// Show posts matching the active language for clean SEO & UX
+const langPosts = allPosts.filter((p) => p.data.lang === lang);
+const orderedPosts = langPosts.length > 0 ? langPosts : allPosts;
 
 const categories = Array.from(new Set(orderedPosts.map((p) => p.data.category)));
 
@@ -57,7 +55,7 @@ const formatDate = (date: Date, postLang: Lang) =>
     <div class="blog-grid">
       {orderedPosts.map((post) => {
         const href =
-          lang === 'en' && post.data.lang === 'en'
+          post.data.lang === 'en'
             ? `/en/blog/${post.data.slug}/`
             : `/blog/${post.data.slug}/`;
         return (
