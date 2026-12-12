@@ -30,29 +30,44 @@ const { lang } = Astro.props;
 const copy = lang === 'vi' ? {
   eyebrow: 'Công cụ miễn phí · Google Maps',
   title: 'Google Maps của bạn đang bỏ lỡ khách hàng ở đâu?',
-  intro: 'Tự kiểm tra Google Business Profile theo 40 tiêu chí thực tế. Không cần đăng nhập, tiến độ được lưu ngay trên thiết bị của bạn.',
+  intro: 'Tự kiểm tra Google Business Profile theo 40 tiêu chí thực tế (làm mới sạch mỗi lượt truy cập). Khách hàng Easy có thể nhập Mã Code để tự động quét trực tiếp từ Google Maps.',
   start: 'Bắt đầu kiểm tra miễn phí',
   managed: 'Easy kiểm tra giúp tôi',
-  proof: ['40 tiêu chí', '8 nhóm tối ưu', 'Lưu tiến độ tự động'],
+  proof: ['40 tiêu chí thực tế', '8 nhóm tối ưu', 'Auto Check cho khách Easy'],
   sampleLabel: 'Điểm sức khỏe hồ sơ',
   sampleStatus: 'Cần cải thiện',
   sampleIssues: ['Thiếu danh mục phụ', '12 review chưa phản hồi', '30 ngày chưa có bài mới'],
-  urlLabel: 'Link Google Maps của doanh nghiệp',
-  urlPlaceholder: 'Dán link Google Maps để lưu cùng checklist',
-  saveUrl: 'Lưu link',
-  savedUrl: 'Đã lưu link trên thiết bị này.',
+  codeBadge: 'Dành riêng cho khách hàng Easy (Social & Window Decal)',
+  codeLabel: 'Nhập Mã Code để Auto Check Google Maps',
+  codeDesc: 'Mỗi mã code gắn cố định với 1 hồ sơ Google Maps của tiệm. Nhập mã Easy đã gửi để tự động quét điểm số và nhận xét mới nhất.',
+  codePlaceholder: 'Ví dụ: EASY-8K2P',
+  codeSubmit: 'Kiểm tra bằng Code',
+  codeLoading: 'Đang quét Google Maps...',
+  codeNeedHelp: 'Chưa có mã? Nhắn Messenger nhận mã',
+  codeEmptyError: 'Vui lòng nhập mã code trước khi kiểm tra.',
+  codeGenericError: 'Không thể kiểm tra lúc này. Vui lòng thử lại sau ít phút.',
+  resultEyebrow: 'Kết quả quét trực tiếp từ Google Maps',
+  resultOpenMaps: 'Mở hồ sơ trên Google Maps ↗',
+  resultRatingLabel: 'Điểm sao',
+  resultReviewsLabel: 'Tổng đánh giá',
+  resultPhotosLabel: 'Ảnh công khai',
+  resultAutoLabel: 'Tiêu chí Auto đạt',
+  resultNoteTitle: 'Nhận xét từ đội ngũ Easy Marketing',
+  resultHint: 'Các mục công khai đã được tự động chấm phía dưới. Bạn có thể tick thêm các mục nội bộ (Google Posts, QR tại quầy...) để hoàn thiện tổng điểm 40 tiêu chí.',
+  autoPassBadge: 'Auto: Đạt',
+  autoFailBadge: 'Auto: Cần sửa',
   dashboardEyebrow: 'Bảng điểm của bạn',
   dashboardTitle: 'Hoàn thành từng mục để tăng điểm hồ sơ',
   scoreLabel: 'Điểm hiện tại',
   completed: 'Đã hoàn thành',
   remaining: 'Còn lại',
   urgent: 'Ưu tiên cao chưa xong',
-  reset: 'Đặt lại checklist',
-  resetConfirm: 'Bạn có chắc muốn xóa toàn bộ tiến độ checklist?',
+  reset: 'Làm mới checklist',
+  resetConfirm: 'Bạn có chắc muốn làm mới lại toàn bộ checklist?',
   progress: 'Tiến độ tổng thể',
   sectionEyebrow: 'Checklist tối ưu',
   sectionTitle: 'Kiểm tra lần lượt 8 nhóm quan trọng',
-  sectionDesc: 'Chọn Đã hoàn thành khi bạn đã kiểm tra và xác nhận tiêu chí đó đúng với hồ sơ thực tế.',
+  sectionDesc: 'Mỗi lần tải lại trang sẽ bắt đầu mới hoàn toàn. Chọn Đã hoàn thành khi bạn đã xác nhận tiêu chí đó đúng với hồ sơ thực tế.',
   done: 'Đã hoàn thành',
   labels: { high: 'Ưu tiên cao', medium: 'Quan trọng', optional: 'Nên có' },
   groupDone: 'hoàn thành',
@@ -61,27 +76,42 @@ const copy = lang === 'vi' ? {
   helpDesc: 'Đội ngũ Easy sẽ rà soát hồ sơ, lên kế hoạch ưu tiên và duy trì hoạt động đều đặn. Báo giá dựa trên tình trạng hồ sơ và số lượng location.',
   freeName: 'Checklist Free',
   freePrice: '0đ',
-  freeItems: ['40 tiêu chí tự kiểm tra', 'Chấm điểm tức thì', 'Tự lưu tiến độ', 'Không cần đăng nhập'],
+  freeItems: ['40 tiêu chí tự kiểm tra', 'Chấm điểm tức thì', 'Làm mới sạch mỗi lần vào', 'Không cần đăng nhập'],
   serviceName: 'GBP Growth',
   servicePrice: 'Báo giá riêng',
-  serviceItems: ['Audit hồ sơ định kỳ', '3 Google Posts mỗi tuần', 'Gợi ý phản hồi review', 'Báo cáo và kế hoạch tháng'],
+  serviceItems: ['Audit hồ sơ định kỳ + Mã Auto Check', '3 Google Posts mỗi tuần', 'Gợi ý phản hồi review', 'Báo cáo và kế hoạch tháng'],
   quote: 'Nhận báo giá qua Messenger',
   quoteNote: 'Không thanh toán trên website · Trao đổi trực tiếp qua Messenger',
-  sourceNote: 'Checklist hỗ trợ rà soát hồ sơ, không phải cam kết thứ hạng Google Maps.',
+  sourceNote: 'Checklist và kết quả Auto Check hỗ trợ rà soát hồ sơ, không phải cam kết thứ hạng Google Maps.',
 } : {
   eyebrow: 'Free tool · Google Maps',
   title: 'Where is your Google Business Profile losing customers?',
-  intro: 'Review your profile against 40 practical checks. No login required, and your progress stays saved on this device.',
+  intro: 'Review your profile against 40 practical checks (starts fresh on every visit). Easy Marketing clients can enter their Access Code to auto-scan live Google Maps data.',
   start: 'Start my free checkup',
   managed: 'Let Easy audit it for me',
-  proof: ['40 checks', '8 optimization areas', 'Auto-saved progress'],
+  proof: ['40 practical checks', '8 optimization areas', 'Client Code Auto-Check'],
   sampleLabel: 'Profile health score',
   sampleStatus: 'Needs improvement',
   sampleIssues: ['Missing secondary categories', '12 reviews unanswered', 'No new post in 30 days'],
-  urlLabel: 'Your Google Maps link',
-  urlPlaceholder: 'Paste a Google Maps link to save with this checklist',
-  saveUrl: 'Save link',
-  savedUrl: 'Saved on this device.',
+  codeBadge: 'Exclusive for Easy Clients (Social & Window Decal)',
+  codeLabel: 'Enter Your Access Code for Live Auto-Check',
+  codeDesc: 'Each code is locked to one salon Google Maps profile. Enter the code sent by Easy Marketing to scan your live listing and view notes.',
+  codePlaceholder: 'Example: EASY-8K2P',
+  codeSubmit: 'Run Auto-Check',
+  codeLoading: 'Scanning Google Maps...',
+  codeNeedHelp: 'Need a code? Message us on Messenger',
+  codeEmptyError: 'Please enter your access code first.',
+  codeGenericError: 'Unable to run the scan right now. Please try again shortly.',
+  resultEyebrow: 'Live Google Maps Scan Result',
+  resultOpenMaps: 'Open on Google Maps ↗',
+  resultRatingLabel: 'Star Rating',
+  resultReviewsLabel: 'Total Reviews',
+  resultPhotosLabel: 'Public Photos',
+  resultAutoLabel: 'Auto Checks Passed',
+  resultNoteTitle: 'Notes from Easy Marketing Team',
+  resultHint: 'Public criteria have been auto-checked below. You can also check off internal items (Google Posts, front-desk QR, verification) to complete all 40 criteria.',
+  autoPassBadge: 'Auto: Passed',
+  autoFailBadge: 'Auto: Needs Fix',
   dashboardEyebrow: 'Your scorecard',
   dashboardTitle: 'Complete each item to improve profile health',
   scoreLabel: 'Current score',
@@ -89,11 +119,11 @@ const copy = lang === 'vi' ? {
   remaining: 'Remaining',
   urgent: 'High priority remaining',
   reset: 'Reset checklist',
-  resetConfirm: 'Are you sure you want to clear all checklist progress?',
+  resetConfirm: 'Are you sure you want to reset all checklist items?',
   progress: 'Overall progress',
   sectionEyebrow: 'Optimization checklist',
   sectionTitle: 'Review all 8 priority areas',
-  sectionDesc: 'Mark an item complete only after you have verified it against the live business profile.',
+  sectionDesc: 'The checklist starts fresh on every page load. Mark an item complete once you have verified it against your live business profile.',
   done: 'Completed',
   labels: { high: 'High priority', medium: 'Important', optional: 'Nice to have' },
   groupDone: 'completed',
@@ -102,13 +132,13 @@ const copy = lang === 'vi' ? {
   helpDesc: 'Our team reviews the profile, prioritizes the fixes and keeps it active. Quotes are tailored to profile health and location count.',
   freeName: 'Free Checklist',
   freePrice: '$0',
-  freeItems: ['40 self-check criteria', 'Instant scoring', 'Auto-saved progress', 'No login required'],
+  freeItems: ['40 self-check criteria', 'Instant scoring', 'Fresh start on every visit', 'No login required'],
   serviceName: 'GBP Growth',
   servicePrice: 'Custom quote',
-  serviceItems: ['Recurring profile audit', '3 Google Posts per week', 'Review reply recommendations', 'Monthly report and action plan'],
+  serviceItems: ['Recurring profile audit + Auto-Check Code', '3 Google Posts per week', 'Review reply recommendations', 'Monthly report and action plan'],
   quote: 'Get a quote on Messenger',
   quoteNote: 'No checkout on this website · Speak directly with us on Messenger',
-  sourceNote: 'This checklist supports profile reviews and does not guarantee Google Maps rankings.',
+  sourceNote: 'This checklist and Auto-Check scan support profile reviews and do not guarantee Google Maps rankings.',
 };
 
 const groups: AuditGroup[] = [
@@ -205,7 +235,19 @@ const groups: AuditGroup[] = [
 const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
 ---
 
-<div class="audit-page" data-audit-root data-lang={lang} data-total={totalItems} data-reset-confirm={copy.resetConfirm}>
+<div
+  class="audit-page"
+  data-audit-root
+  data-lang={lang}
+  data-total={totalItems}
+  data-reset-confirm={copy.resetConfirm}
+  data-code-loading={copy.codeLoading}
+  data-code-submit={copy.codeSubmit}
+  data-code-empty={copy.codeEmptyError}
+  data-code-error={copy.codeGenericError}
+  data-auto-pass={copy.autoPassBadge}
+  data-auto-fail={copy.autoFailBadge}
+>
   <section class="audit-hero">
     <div class="container audit-hero-grid">
       <div class="audit-hero-copy">
@@ -244,16 +286,85 @@ const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   <section class="audit-workspace" id="audit-checklist">
     <div class="container">
-      <div class="audit-link-card">
-        <div>
-          <label for="gbpBusinessUrl">{copy.urlLabel}</label>
-          <p>{lang === 'vi' ? 'Tùy chọn · dùng để mở lại đúng hồ sơ trong lúc kiểm tra.' : 'Optional · keeps the correct profile handy while you work.'}</p>
+      <div class="audit-code-card">
+        <div class="audit-code-copy">
+          <span class="audit-code-badge">{copy.codeBadge}</span>
+          <label for="gbpAccessCode">{copy.codeLabel}</label>
+          <p>{copy.codeDesc}</p>
         </div>
-        <div class="audit-url-row">
-          <input id="gbpBusinessUrl" type="url" inputmode="url" placeholder={copy.urlPlaceholder} autocomplete="url" />
-          <button type="button" class="btn btn--outline audit-save-url" data-audit-save-url>{copy.saveUrl}</button>
+        <form class="audit-code-form" data-audit-code-form novalidate>
+          <div class="audit-url-row">
+            <input
+              id="gbpAccessCode"
+              name="code"
+              type="text"
+              inputmode="text"
+              maxlength="32"
+              placeholder={copy.codePlaceholder}
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+            />
+            <button type="submit" class="btn btn--primary audit-code-btn" data-audit-code-btn>
+              {copy.codeSubmit}
+            </button>
+          </div>
+          <div class="audit-code-meta">
+            <span class="audit-code-status" data-audit-code-status aria-live="polite"></span>
+            <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="audit-code-help">
+              {copy.codeNeedHelp}
+            </a>
+          </div>
+        </form>
+      </div>
+
+      <div class="audit-live-result" data-audit-live-result hidden>
+        <div class="audit-live-head">
+          <div>
+            <p class="audit-eyebrow">{copy.resultEyebrow}</p>
+            <div class="audit-live-title-row">
+              <h3 data-audit-shop-name>—</h3>
+              <span class="audit-customer-pill" data-audit-customer-type hidden></span>
+            </div>
+            <p class="audit-live-address" data-audit-shop-address></p>
+          </div>
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--outline audit-open-maps"
+            data-audit-maps-link
+            hidden
+          >
+            {copy.resultOpenMaps}
+          </a>
         </div>
-        <span class="audit-save-status" data-audit-save-status aria-live="polite">{copy.savedUrl}</span>
+
+        <div class="audit-live-metrics">
+          <div>
+            <strong data-audit-metric-rating>—</strong>
+            <span>{copy.resultRatingLabel}</span>
+          </div>
+          <div>
+            <strong data-audit-metric-reviews>—</strong>
+            <span>{copy.resultReviewsLabel}</span>
+          </div>
+          <div>
+            <strong data-audit-metric-photos>—</strong>
+            <span>{copy.resultPhotosLabel}</span>
+          </div>
+          <div>
+            <strong data-audit-metric-auto>—</strong>
+            <span>{copy.resultAutoLabel}</span>
+          </div>
+        </div>
+
+        <div class="audit-easy-note" data-audit-easy-note hidden>
+          <strong>{copy.resultNoteTitle}</strong>
+          <p data-audit-easy-note-text></p>
+        </div>
+
+        <p class="audit-live-hint">{copy.resultHint}</p>
       </div>
 
       <div class="audit-dashboard">
@@ -295,13 +406,17 @@ const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
             </summary>
             <div class="audit-items">
               {group.items.map((item) => (
-                <label class="audit-item" data-priority={item.priority}>
+                <label class="audit-item" data-priority={item.priority} data-item-id={item.id}>
                   <input type="checkbox" value={item.id} data-audit-checkbox />
                   <span class="audit-checkbox" aria-hidden="true"></span>
                   <span class="audit-item-copy">
-                    <span class={`audit-priority audit-priority--${item.priority}`}>{copy.labels[item.priority]}</span>
+                    <span class="audit-item-badges">
+                      <span class={`audit-priority audit-priority--${item.priority}`}>{copy.labels[item.priority]}</span>
+                      <span class="audit-auto-badge" data-audit-auto-badge hidden></span>
+                    </span>
                     <strong>{lang === 'vi' ? item.vi : item.en}</strong>
                     <small>{lang === 'vi' ? item.noteVi : item.noteEn}</small>
+                    <small class="audit-auto-detail" data-audit-auto-detail hidden></small>
                   </span>
                 </label>
               ))}
