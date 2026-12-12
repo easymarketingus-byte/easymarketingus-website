@@ -23,6 +23,8 @@ interface SheetLookupResponse {
   mapsUrl?: string;
   placeId?: string;
   customNote?: string;
+  savedCheckedIds?: string[];
+  totalScore?: number | string;
   error?: string;
 }
 
@@ -31,6 +33,13 @@ interface SerpUserReview {
   date_iso8601?: string;
   rating?: number;
   response?: { text?: string };
+}
+
+interface SerpPost {
+  media?: string;
+  cta?: string;
+  description?: string;
+  date?: string;
 }
 
 interface SerpPlace {
@@ -58,7 +67,7 @@ interface SerpPlace {
   booking_link?: string;
   reserve_a_table?: string;
   order_online?: string;
-  posts?: Array<Record<string, unknown>>;
+  posts?: SerpPost[];
   user_reviews?: {
     most_relevant?: SerpUserReview[];
   };
@@ -182,6 +191,7 @@ async function querySerpApi(params: Record<string, string>, apiKey: string): Pro
   const url = new URL('https://serpapi.com/search.json');
   url.searchParams.set('engine', 'google_maps');
   url.searchParams.set('hl', 'en');
+  url.searchParams.set('no_cache', 'true');
   url.searchParams.set('api_key', apiKey);
 
   for (const [k, v] of Object.entries(params)) {
@@ -190,7 +200,7 @@ async function querySerpApi(params: Record<string, string>, apiKey: string): Pro
 
   const res = await fetch(url.toString(), {
     method: 'GET',
-    signal: AbortSignal.timeout(12000),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!res.ok) return null;
@@ -274,7 +284,7 @@ async function checkWebsiteReachable(rawUri: string): Promise<{ ok: boolean; htt
     const res = await fetch(parsed.toString(), {
       method: 'HEAD',
       redirect: 'follow',
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(3500),
     });
     if (res.body) {
       await res.body.cancel().catch(() => {});
@@ -308,6 +318,28 @@ function countHourDays(place: SerpPlace): number {
   return 0;
 }
 
+function isRecentRelativeText(text?: string, maxDays = 30): boolean {
+  const rel = (text || '').toLowerCase();
+  if (!rel) return false;
+  if (/\b(just now|second|seconds|minute|minutes|hour|hours|today|yesterday)\b/.test(rel)) return true;
+  const dayMatch = rel.match(/(\d+|a|an)\s+days?\s+ago/);
+  if (dayMatch) {
+    const n = dayMatch[1] === 'a' || dayMatch[1] === 'an' ? 1 : Number(dayMatch[1]);
+    return n <= maxDays;
+  }
+  const weekMatch = rel.match(/(\d+|a|an)\s+weeks?\s+ago/);
+  if (weekMatch) {
+    const n = weekMatch[1] === 'a' || weekMatch[1] === 'an' ? 1 : Number(weekMatch[1]);
+    return n * 7 <= maxDays;
+  }
+  const monthMatch = rel.match(/(\d+|a|an)\s+months?\s+ago/);
+  if (monthMatch) {
+    const n = monthMatch[1] === 'a' || monthMatch[1] === 'an' ? 1 : Number(monthMatch[1]);
+    return n * 30 <= maxDays;
+  }
+  return false;
+}
+
 function isRecentReviewDate(review: SerpUserReview): boolean {
   if (review.date_iso8601) {
     const ts = Date.parse(review.date_iso8601);
@@ -315,8 +347,7 @@ function isRecentReviewDate(review: SerpUserReview): boolean {
       return ts >= Date.now() - 60 * 24 * 60 * 60 * 1000;
     }
   }
-  const rel = (review.date || '').toLowerCase();
-  return /\b(day|days|week|weeks|hour|hours|minute|minutes|a month ago|1 month ago|2 months ago)\b/.test(rel);
+  return isRecentRelativeText(review.date, 60);
 }
 
 async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
@@ -324,11 +355,13 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
   autoPassed: number;
   autoTotal: number;
   autoScore: number;
-  photoCount: number;
+  postsCount: number;
+  verifiedStatus: boolean;
 }> {
   const isVi = lang === 'vi';
   const checks: Record<string, CheckEvaluation> = {};
 
+  // 1. Business Name
   const name = (place.title || '').trim();
   const looksStuffed = name.length > 65 || /\b(near me|best|cheap|#1)\b/i.test(name) || name.includes('|');
   checks['real-name'] = {
@@ -346,6 +379,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
         : 'Business name is missing.',
   };
 
+  // 2 & 3. Primary & Secondary Categories
   const categories = normalizeTypes(place);
   checks['primary-category'] = {
     passed: categories.length >= 1,
@@ -371,6 +405,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
           : 'Only 1 category found — add relevant secondary categories.',
   };
 
+  // 4. Address
   checks['address'] = {
     passed: Boolean(place.address),
     detail: place.address
@@ -382,6 +417,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
         : 'Public address is missing on the listing.',
   };
 
+  // 5. Phone
   checks['phone'] = {
     passed: Boolean(place.phone),
     detail: place.phone
@@ -393,6 +429,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
         : 'No phone number listed on Google Maps.',
   };
 
+  // 6. Website (HTTPS & live)
   if (place.website) {
     const webStatus = await checkWebsiteReachable(place.website);
     checks['website'] = {
@@ -419,6 +456,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
     };
   }
 
+  // 7. Hours
   const daysCount = countHourDays(place);
   checks['hours'] = {
     passed: daysCount >= 7,
@@ -432,33 +470,18 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
           : 'Complete 7-day opening hours were not found.',
   };
 
+  // 8. Description (only auto-pass when detected, never false-fail because Google Maps hides owner description on many profiles)
   const desc = (place.description || '').trim();
-  checks['description'] = {
-    passed: desc.length >= 20,
-    detail:
-      desc.length >= 20
-        ? isVi
-          ? 'Hồ sơ đã có phần mô tả doanh nghiệp.'
-          : 'Business description is present on the profile.'
-        : isVi
-          ? 'Chưa thấy phần mô tả doanh nghiệp — nên bổ sung giới thiệu dịch vụ & khu vực.'
-          : 'Business description not detected — add a clear overview of services and area.',
-  };
+  if (desc.length >= 20) {
+    checks['description'] = {
+      passed: true,
+      detail: isVi
+        ? 'Hồ sơ đã có phần mô tả công khai rõ ràng.'
+        : 'Business description is visibly published on the profile.',
+    };
+  }
 
-  const imageGroups = Array.isArray(place.images) ? place.images.length : 0;
-  const hasPhotoGallery = imageGroups >= 3 || Boolean(place.photos_link && imageGroups >= 2);
-  const photoCount = imageGroups > 0 ? imageGroups : place.thumbnail ? 1 : 0;
-  checks['service-photos'] = {
-    passed: hasPhotoGallery,
-    detail: hasPhotoGallery
-      ? isVi
-        ? `Thư viện ảnh có ${imageGroups} nhóm hình ảnh công khai trên Google Maps.`
-        : `Photo gallery displays ${imageGroups} public photo categories on Google Maps.`
-      : isVi
-        ? 'Thư viện hình ảnh còn mỏng — nên bổ sung ít nhất 5–10 ảnh dịch vụ thật.'
-        : 'Photo gallery looks thin — upload at least 5–10 authentic service photos.',
-  };
-
+  // 9. Rating
   const rating = typeof place.rating === 'number' ? place.rating : 0;
   const reviewCount = typeof place.reviews === 'number' ? place.reviews : 0;
   checks['rating'] = {
@@ -477,47 +500,74 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
           : 'No Google reviews yet.',
   };
 
+  // 10. Recent reviews (only auto-pass when confirmed in most_relevant; never false-fail because most_relevant isn't chronological)
   const reviewsList = place.user_reviews?.most_relevant || [];
   const recentCount = reviewsList.filter(isRecentReviewDate).length;
-  checks['recent-reviews'] = {
-    passed: recentCount > 0,
-    detail:
-      recentCount > 0
-        ? isVi
-          ? `Có ${recentCount} đánh giá nổi bật mới trong khoảng 60 ngày gần đây.`
-          : `${recentCount} recent review(s) detected in the last ~60 days.`
-        : isVi
-          ? 'Chưa thấy đánh giá mới gần đây — nên kích hoạt xin review thật đều đặn.'
-          : 'No recent reviews detected — invite fresh honest feedback consistently.',
-  };
-
-  const repliedCount = reviewsList.filter((r) => Boolean(r.response?.text)).length;
-  if (reviewsList.length > 0) {
-    checks['review-response'] = {
-      passed: repliedCount > 0,
-      detail:
-        repliedCount > 0
-          ? isVi
-            ? `Chủ tiệm đã phản hồi ${repliedCount}/${reviewsList.length} review nổi bật gần đây.`
-            : `Owner replied to ${repliedCount}/${reviewsList.length} recent top reviews.`
-          : isVi
-            ? 'Chưa thấy chủ tiệm phản hồi các review gần đây.'
-            : 'No owner replies detected on recent top reviews.',
+  if (recentCount > 0) {
+    checks['recent-reviews'] = {
+      passed: true,
+      detail: isVi
+        ? `Phát hiện ${recentCount} đánh giá nổi bật mới trong 60 ngày gần đây.`
+        : `${recentCount} recent top review(s) posted within the last 60 days.`,
     };
   }
 
-  const hasBookingLink = Boolean(place.booking_link || place.reserve_a_table || place.order_online);
-  checks['booking-link'] = {
-    passed: hasBookingLink,
-    detail: hasBookingLink
+  // 11. Google Posts (real public posts from SerpApi!)
+  const posts = Array.isArray(place.posts) ? place.posts : [];
+  const postsCount = posts.length;
+  const hasRecentPost = posts.some((p) => isRecentRelativeText(p.date, 30));
+  checks['post-frequency'] = {
+    passed: hasRecentPost,
+    detail: hasRecentPost
       ? isVi
-        ? 'Đã gắn link đặt lịch / đặt món trực tiếp trên Google Maps.'
-        : 'Booking or ordering link is configured on Google Maps.'
-      : isVi
-        ? 'Chưa thấy nút đặt lịch / đặt hẹn trực tiếp trên hồ sơ.'
-        : 'No direct booking or ordering link found on the listing.',
+        ? `Đang có bài đăng Google Posts mới (${posts[0]?.date || 'gần đây'}).`
+        : `Recent Google Post active (${posts[0]?.date || 'recently'}).`
+      : postsCount > 0
+        ? isVi
+          ? `Bài Google Post gần nhất đã cũ (${posts[0]?.date || 'hơn 30 ngày'}) — nên đăng bài mới hàng tuần.`
+          : `Latest Google Post is older (${posts[0]?.date || '30+ days ago'}) — publish weekly updates.`
+        : isVi
+          ? 'Chưa thấy bài đăng Google Posts công khai trên hồ sơ.'
+          : 'No public Google Posts detected on the profile.',
   };
 
+  if (postsCount > 0) {
+    const hasPostMedia = posts.some((p) => Boolean(p.media));
+    checks['post-image'] = {
+      passed: hasPostMedia,
+      detail: hasPostMedia
+        ? isVi
+          ? 'Google Posts đã có hình ảnh minh họa.'
+          : 'Google Posts include visual media.'
+        : isVi
+          ? 'Bài Google Posts chưa thấy hình ảnh đính kèm.'
+          : 'Google Posts appear to be missing images.',
+    };
+
+    const hasPostCta = posts.some((p) => Boolean(p.cta));
+    checks['post-cta'] = {
+      passed: hasPostCta,
+      detail: hasPostCta
+        ? isVi
+          ? `Google Posts đã gắn nút CTA (${posts.find((p) => p.cta)?.cta}).`
+          : `Google Posts include a call-to-action button (${posts.find((p) => p.cta)?.cta}).`
+        : isVi
+          ? 'Bài Google Posts chưa gắn nút kêu gọi hành động (CTA).'
+          : 'Google Posts are missing a call-to-action button.',
+    };
+  }
+
+  // 12. Booking link (auto-pass if present; skip false-fail since many salons link booking on their website)
+  if (place.booking_link || place.reserve_a_table || place.order_online) {
+    checks['booking-link'] = {
+      passed: true,
+      detail: isVi
+        ? 'Đã gắn link đặt lịch / đặt hàng trực tiếp trên Google Maps.'
+        : 'Direct booking or ordering link is configured on Google Maps.',
+    };
+  }
+
+  // 13. Attributes
   const hasExtensions = Array.isArray(place.extensions) && place.extensions.length > 0;
   checks['attributes-complete'] = {
     passed: hasExtensions,
@@ -530,24 +580,12 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
         : 'Profile attributes (parking, payment, accessibility) appear incomplete.',
   };
 
-  const hasServiceOptions =
-    Boolean(place.service_options && Object.keys(place.service_options).length > 0) ||
-    categories.length >= 2;
-  checks['service-options'] = {
-    passed: hasServiceOptions,
-    detail: hasServiceOptions
-      ? isVi
-        ? 'Đã có thông tin phương thức phục vụ / dịch vụ trên hồ sơ.'
-        : 'Service options are present on the profile.'
-      : isVi
-        ? 'Nên bổ sung rõ phương thức phục vụ (đặt hẹn, walk-in, mang đi...) trong hồ sơ.'
-        : 'Add clear service options (appointments, walk-ins, takeout) to your profile.',
-  };
-
+  // 14. Verified / Claimed status
   const isClaimed = place.unclaimed_listing !== true;
   const isClosed = /permanently closed/i.test(place.open_state || '');
+  const verifiedStatus = isClaimed && !isClosed;
   checks['verified'] = {
-    passed: isClaimed && !isClosed,
+    passed: verifiedStatus,
     detail: !isClaimed
       ? isVi
         ? 'Cảnh báo: Hồ sơ này hiển thị CHƯA ĐƯỢC XÁC MINH quyền sở hữu (Unclaimed listing)!'
@@ -566,7 +604,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
   const autoPassed = values.filter((v) => v.passed).length;
   const autoScore = autoTotal ? Math.round((autoPassed / autoTotal) * 100) : 0;
 
-  return { checks, autoPassed, autoTotal, autoScore, photoCount };
+  return { checks, autoPassed, autoTotal, autoScore, postsCount, verifiedStatus };
 }
 
 async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionContext): Promise<Response> {
@@ -673,7 +711,7 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
   const mapsUrl = (sheetData.mapsUrl || '').trim();
   const shopName = (sheetData.shopName || '').trim();
 
-  // 2. Fetch live Google Maps listing via SerpApi
+  // 2. Fetch fresh live Google Maps listing via SerpApi (no_cache=true)
   const { place, resolvedMapsUrl } = await fetchPlaceViaSerpApi(
     {
       placeId: sheetData.placeId,
@@ -704,7 +742,9 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.title || shopName)}&query_place_id=${encodeURIComponent(place.place_id)}`
       : '');
 
-  // 4. Write audit log back to Google Sheet in the background
+  const savedCheckedIds = Array.isArray(sheetData.savedCheckedIds) ? sheetData.savedCheckedIds : [];
+
+  // 4. Write live scan log back to Google Sheet in the background
   const logPayload = {
     action: 'log',
     secret: env.SHEET_WEBHOOK_SECRET,
@@ -713,7 +753,7 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
     resolvedName: place.title || shopName,
     rating: typeof place.rating === 'number' ? place.rating : '',
     reviewCount: typeof place.reviews === 'number' ? place.reviews : 0,
-    photoCount: evaluation.photoCount,
+    postsCount: evaluation.postsCount,
     autoPassed: evaluation.autoPassed,
     autoTotal: evaluation.autoTotal,
     autoScore: evaluation.autoScore,
@@ -740,13 +780,15 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
     customerType: sheetData.customerType || '',
     mapsUrl: directMapsLink,
     customNote: sheetData.customNote || '',
+    savedCheckedIds,
     place: {
       id: place.place_id || '',
       name: place.title || shopName,
       address: place.address || '',
       rating: typeof place.rating === 'number' ? place.rating : null,
       reviewCount: typeof place.reviews === 'number' ? place.reviews : 0,
-      photoCount: evaluation.photoCount,
+      postsCount: evaluation.postsCount,
+      verified: evaluation.verifiedStatus,
       googleMapsUri: directMapsLink,
     },
     checks: evaluation.checks,
@@ -756,9 +798,108 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
       autoScore: evaluation.autoScore,
     },
     statusMessage: isVi
-      ? `Đã quét xong hồ sơ "${place.title || shopName}" — Đạt ${evaluation.autoPassed}/${evaluation.autoTotal} tiêu chí công khai.`
-      : `Live scan complete for "${place.title || shopName}" — Passed ${evaluation.autoPassed}/${evaluation.autoTotal} public checks.`,
+      ? `Đã quét dữ liệu mới nhất cho "${place.title || shopName}" — Đạt ${evaluation.autoPassed}/${evaluation.autoTotal} tiêu chí công khai.`
+      : `Fresh scan complete for "${place.title || shopName}" — Passed ${evaluation.autoPassed}/${evaluation.autoTotal} public checks.`,
   });
+}
+
+async function handleSaveProgress(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') {
+    return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
+  }
+
+  let body: {
+    code?: string;
+    checkedIds?: unknown;
+    totalScore?: number;
+    completedCount?: number;
+    totalCount?: number;
+    lang?: string;
+  };
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid request body' }, 400);
+  }
+
+  const lang: 'vi' | 'en' = body.lang === 'en' ? 'en' : 'vi';
+  const isVi = lang === 'vi';
+  const code = (body.code || '').trim().toUpperCase();
+
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+    return jsonResponse({ ok: false, error: 'Invalid code' }, 400);
+  }
+
+  if (!env.SHEET_WEBHOOK_URL || !env.SHEET_WEBHOOK_SECRET) {
+    return jsonResponse({ ok: false, error: 'Not configured' }, 503);
+  }
+
+  const rawIds = Array.isArray(body.checkedIds) ? body.checkedIds : [];
+  const cleanIds = Array.from(
+    new Set(
+      rawIds
+        .map((id) => String(id || '').trim())
+        .filter((id) => /^[a-z0-9-]{2,40}$/.test(id))
+    )
+  ).slice(0, 60);
+
+  const totalScore = Math.max(0, Math.min(100, Math.round(Number(body.totalScore || 0))));
+  const completedCount = Math.max(0, Math.min(60, Math.round(Number(body.completedCount || cleanIds.length))));
+  const totalCount = Math.max(1, Math.min(60, Math.round(Number(body.totalCount || 40))));
+
+  try {
+    const res = await fetch(env.SHEET_WEBHOOK_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10000),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'save_progress',
+        secret: env.SHEET_WEBHOOK_SECRET,
+        code,
+        checkedIds: cleanIds,
+        totalScore,
+        completedCount,
+        totalCount,
+      }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Sheet HTTP ${res.status}`);
+    }
+    const result = (await res.json()) as { ok?: boolean; error?: string };
+    if (!result.ok) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: isVi
+            ? 'Không lưu được tiến độ vào Google Sheet. Hãy đảm bảo đã cập nhật bản Apps Script mới nhất.'
+            : 'Unable to save progress to Google Sheet.',
+        },
+        400
+      );
+    }
+
+    return jsonResponse({
+      ok: true,
+      savedCount: cleanIds.length,
+      totalScore,
+      message: isVi
+        ? `Đã lưu tiến độ (${totalScore}/100 · ${completedCount}/${totalCount} mục) cho mã ${code}.`
+        : `Progress saved (${totalScore}/100 · ${completedCount}/${totalCount} checks) for ${code}.`,
+    });
+  } catch (err) {
+    console.error(JSON.stringify({ event: 'sheet_save_progress_error', message: String(err) }));
+    return jsonResponse(
+      {
+        ok: false,
+        error: isVi
+          ? 'Lỗi kết nối khi lưu tiến độ. Vui lòng thử bấm Lưu lại.'
+          : 'Connection error while saving progress. Please try again.',
+      },
+      502
+    );
+  }
 }
 
 export default {
@@ -766,6 +907,9 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api/gbp-audit') {
       return handleGbpAudit(request, env, ctx);
+    }
+    if (url.pathname === '/api/gbp-audit/save') {
+      return handleSaveProgress(request, env);
     }
     return env.ASSETS.fetch(request);
   },

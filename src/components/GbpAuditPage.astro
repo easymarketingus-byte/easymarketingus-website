@@ -50,10 +50,16 @@ const copy = lang === 'vi' ? {
   resultOpenMaps: 'Mở hồ sơ trên Google Maps ↗',
   resultRatingLabel: 'Điểm sao',
   resultReviewsLabel: 'Tổng đánh giá',
-  resultPhotosLabel: 'Ảnh công khai',
+  resultPostsLabel: 'Google Posts',
+  resultPostsActive: 'Có bài đăng',
+  resultPostsNone: 'Chưa có bài',
   resultAutoLabel: 'Tiêu chí Auto đạt',
   resultNoteTitle: 'Nhận xét từ đội ngũ Easy Marketing',
-  resultHint: 'Các mục công khai đã được tự động chấm phía dưới. Bạn có thể tick thêm các mục nội bộ (Google Posts, QR tại quầy...) để hoàn thiện tổng điểm 40 tiêu chí.',
+  resultHint: 'Mọi mục bạn tick thêm sẽ được tự động lưu riêng cho Mã Code này trên hệ thống. Lần sau nhập lại mã sẽ giữ nguyên tiến độ đã tick và cộng thêm các mục mới cập nhật từ Google Maps.',
+  saveProgressBtn: 'Lưu tiến độ ngay',
+  rescanBtn: 'Quét mới Google Maps',
+  savingText: 'Đang lưu tiến độ cho mã...',
+  savedBadgePrefix: 'Đã lưu tiến độ',
   autoPassBadge: 'Auto: Đạt',
   autoFailBadge: 'Auto: Cần sửa',
   dashboardEyebrow: 'Bảng điểm của bạn',
@@ -106,10 +112,16 @@ const copy = lang === 'vi' ? {
   resultOpenMaps: 'Open on Google Maps ↗',
   resultRatingLabel: 'Star Rating',
   resultReviewsLabel: 'Total Reviews',
-  resultPhotosLabel: 'Public Photos',
+  resultPostsLabel: 'Google Posts',
+  resultPostsActive: 'Active posts',
+  resultPostsNone: 'No posts yet',
   resultAutoLabel: 'Auto Checks Passed',
   resultNoteTitle: 'Notes from Easy Marketing Team',
-  resultHint: 'Public criteria have been auto-checked below. You can also check off internal items (Google Posts, front-desk QR, verification) to complete all 40 criteria.',
+  resultHint: 'Any checklist items you check off are automatically saved to this Access Code. Next time you run your code, saved items stay checked and newly updated Maps items are added automatically.',
+  saveProgressBtn: 'Save Progress',
+  rescanBtn: 'Re-scan Google Maps',
+  savingText: 'Saving progress...',
+  savedBadgePrefix: 'Progress saved',
   autoPassBadge: 'Auto: Passed',
   autoFailBadge: 'Auto: Needs Fix',
   dashboardEyebrow: 'Your scorecard',
@@ -247,6 +259,10 @@ const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
   data-code-error={copy.codeGenericError}
   data-auto-pass={copy.autoPassBadge}
   data-auto-fail={copy.autoFailBadge}
+  data-posts-active={copy.resultPostsActive}
+  data-posts-none={copy.resultPostsNone}
+  data-saving-text={copy.savingText}
+  data-save-btn={copy.saveProgressBtn}
 >
   <section class="audit-hero">
     <div class="container audit-hero-grid">
@@ -350,8 +366,8 @@ const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
             <span>{copy.resultReviewsLabel}</span>
           </div>
           <div>
-            <strong data-audit-metric-photos>—</strong>
-            <span>{copy.resultPhotosLabel}</span>
+            <strong data-audit-metric-posts>—</strong>
+            <span>{copy.resultPostsLabel}</span>
           </div>
           <div>
             <strong data-audit-metric-auto>—</strong>
@@ -362,6 +378,18 @@ const totalItems = groups.reduce((sum, group) => sum + group.items.length, 0);
         <div class="audit-easy-note" data-audit-easy-note hidden>
           <strong>{copy.resultNoteTitle}</strong>
           <p data-audit-easy-note-text></p>
+        </div>
+
+        <div class="audit-save-bar">
+          <span class="audit-save-msg" data-audit-save-msg aria-live="polite"></span>
+          <div class="audit-save-actions">
+            <button type="button" class="btn btn--outline audit-save-now-btn" data-audit-rescan>
+              {copy.rescanBtn}
+            </button>
+            <button type="button" class="btn btn--primary audit-save-now-btn" data-audit-save-progress>
+              {copy.saveProgressBtn}
+            </button>
+          </div>
         </div>
 
         <p class="audit-live-hint">{copy.resultHint}</p>

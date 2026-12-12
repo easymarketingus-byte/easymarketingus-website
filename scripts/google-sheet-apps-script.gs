@@ -1,20 +1,19 @@
 /**
- * Easy Marketing — Google Maps Audit Code Manager (Google Apps Script)
+ * Easy Marketing — Google Maps Audit Code Manager (Google Apps Script v2)
  *
- * Cách dùng nhanh:
- * 1. Tạo 1 Google Sheet mới (ví dụ: "Easy Marketing - GBP Audit Codes").
- * 2. Vào menu: Tiện ích mở rộng (Extensions) -> Apps Script.
- * 3. Xóa hết code mặc định, dán toàn bộ file này vào.
- * 4. Đổi SECRET_TOKEN bên dưới thành 1 chuỗi bí mật bất kỳ (và gửi lại cho Antigravity để gắn lên Cloudflare).
- * 5. Bấm Lưu (Ctrl+S), quay lại Google Sheet tải lại trang -> thấy menu "Easy Audit" trên thanh công cụ.
- * 6. Bấm "Easy Audit" -> "1. Khởi tạo bảng mẫu".
- * 7. Quay lại Apps Script -> Triển khai (Deploy) -> Triển khai mới (New deployment) -> Ứng dụng web (Web app):
- *    - Thực thi với tư cách (Execute as): Tôi (Me)
- *    - Ai có quyền truy cập (Who has access): Bất kỳ ai (Anyone)
- *    -> Bấm Triển khai và copy link Web App (đuôi /exec).
+ * Tính năng v2:
+ * - Tự động lưu & khôi phục các mục checklist đã tick theo từng Mã Code (cột M & cột N).
+ * - Lần sau khách nhập lại Mã Code sẽ vừa giữ các mục đã tick trước đó, vừa cập nhật dữ liệu mới từ Google Maps!
+ *
+ * Cách cập nhật nếu bạn đã cài bản v1 trước đó:
+ * 1. Mở lại Apps Script trên Google Sheet, thay toàn bộ code bằng file này (nhớ giữ đúng SECRET_TOKEN của bạn).
+ * 2. Bấm Lưu (Ctrl+S).
+ * 3. Bấm Triển khai (Deploy) -> Quản lý các bản triển khai (Manage deployments) -> biểu tượng Cây bút (Edit)
+ *    -> Phiên bản: chọn "Phiên bản mới" (New version) -> bấm Triển khai (giữ nguyên link /exec cũ!).
+ * 4. Quay lại Google Sheet -> bấm Easy Audit -> 1. Khởi tạo / cập nhật tiêu đề cột để tự thêm cột M & N (không mất dữ liệu cũ).
  */
 
-const SECRET_TOKEN = 'EASY_CHANGE_THIS_SECRET_2026';
+const SECRET_TOKEN = 'EasyAudit2026!';
 const SHEET_CUSTOMERS = 'Customers';
 const SHEET_LOGS = 'Check_Logs';
 const CODE_PREFIX = 'EASY-';
@@ -23,7 +22,7 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Easy Audit')
-    .addItem('1. Khởi tạo bảng mẫu (Customers & Check_Logs)', 'setupSheets')
+    .addItem('1. Khởi tạo / cập nhật cột bảng mẫu', 'setupSheets')
     .addItem('2. Tạo Mã Code cho dòng mới', 'generateMissingCodes')
     .addToUi();
 }
@@ -50,6 +49,8 @@ function setupSheets() {
     'Tổng Review',
     'Số lần khách check',
     'Lần check gần nhất',
+    'Mục đã tick (tự lưu)',
+    'Điểm tổng /100',
   ];
 
   customers.getRange(1, 1, 1, customerHeaders.length).setValues([customerHeaders]);
@@ -86,6 +87,8 @@ function setupSheets() {
   customers.setColumnWidth(10, 115);
   customers.setColumnWidth(11, 135);
   customers.setColumnWidth(12, 175);
+  customers.setColumnWidth(13, 240);
+  customers.setColumnWidth(14, 155);
 
   let logs = ss.getSheetByName(SHEET_LOGS);
   if (!logs) {
@@ -101,7 +104,7 @@ function setupSheets() {
     'Tiêu chí Auto đạt',
     'Điểm sao',
     'Tổng Review',
-    'Số ảnh',
+    'Google Posts',
   ];
   logs.getRange(1, 1, 1, logHeaders.length).setValues([logHeaders]);
   logs
@@ -114,7 +117,7 @@ function setupSheets() {
   logs.setFrozenRows(1);
 
   SpreadsheetApp.getUi().alert(
-    'Khởi tạo xong!\n\nBây giờ bạn chỉ cần điền "Tên tiệm", chọn "Nhóm khách", dán "Link Google Maps", rồi bấm menu Easy Audit -> 2. Tạo Mã Code cho dòng mới.'
+    'Cập nhật cột bảng mẫu xong!\n\nĐã sẵn sàng lưu tiến độ tick (cột M) và điểm tổng /100 (cột N) riêng cho từng Mã Code mà không làm mất dữ liệu cũ.'
   );
 }
 
@@ -137,7 +140,7 @@ function generateMissingCodes() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName(SHEET_CUSTOMERS);
   if (!sheet) {
-    SpreadsheetApp.getUi().alert('Chưa có tab Customers. Hãy bấm "1. Khởi tạo bảng mẫu" trước.');
+    SpreadsheetApp.getUi().alert('Chưa có tab Customers. Hãy bấm "1. Khởi tạo / cập nhật cột bảng mẫu" trước.');
     return;
   }
 
@@ -182,6 +185,15 @@ function makeJsonOutput(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function parseSavedIds(rawValue) {
+  const str = String(rawValue || '').trim();
+  if (!str) return [];
+  return str
+    .split(',')
+    .map(function (item) { return item.trim(); })
+    .filter(function (item) { return Boolean(item); });
+}
+
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -205,7 +217,8 @@ function doPost(e) {
       return makeJsonOutput({ ok: true, found: false });
     }
 
-    const rows = sheet.getRange(2, 1, lastRow - 1, 12).getValues();
+    const maxCols = Math.max(14, sheet.getLastColumn());
+    const rows = sheet.getRange(2, 1, lastRow - 1, maxCols).getValues();
     let rowIndex = -1;
     let matchedRow = null;
 
@@ -235,6 +248,8 @@ function doPost(e) {
         mapsUrl: String(matchedRow[3] || '').trim(),
         customNote: String(matchedRow[5] || '').trim(),
         placeId: String(matchedRow[6] || '').trim(),
+        savedCheckedIds: parseSavedIds(matchedRow[12]),
+        totalScore: matchedRow[13] || '',
       });
     }
 
@@ -267,11 +282,23 @@ function doPost(e) {
           body.autoPassed !== undefined && body.autoTotal !== undefined ? body.autoPassed + '/' + body.autoTotal : '',
           body.rating !== '' && body.rating !== undefined ? Number(body.rating) : '',
           body.reviewCount !== undefined ? Number(body.reviewCount) : '',
-          body.photoCount !== undefined ? Number(body.photoCount) : '',
+          body.postsCount !== undefined ? Number(body.postsCount) : '',
         ]);
       }
 
       return makeJsonOutput({ ok: true, logged: true });
+    }
+
+    if (body.action === 'save_progress') {
+      const ids = Array.isArray(body.checkedIds) ? body.checkedIds : [];
+      const joined = ids.join(',');
+      const scoreLabel =
+        body.totalScore !== undefined
+          ? body.totalScore + '/100 (' + (body.completedCount || ids.length) + '/' + (body.totalCount || 40) + ')'
+          : '';
+
+      sheet.getRange(rowIndex, 13, 1, 2).setValues([[joined, scoreLabel]]);
+      return makeJsonOutput({ ok: true, saved: true, count: ids.length });
     }
 
     return makeJsonOutput({ ok: false, error: 'Unknown action' });

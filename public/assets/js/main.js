@@ -435,12 +435,15 @@ function initGbpChecklist() {
     const mapsLinkEl = root.querySelector('[data-audit-maps-link]');
     const metricRatingEl = root.querySelector('[data-audit-metric-rating]');
     const metricReviewsEl = root.querySelector('[data-audit-metric-reviews]');
-    const metricPhotosEl = root.querySelector('[data-audit-metric-photos]');
+    const metricPostsEl = root.querySelector('[data-audit-metric-posts]');
     const metricAutoEl = root.querySelector('[data-audit-metric-auto]');
     const easyNoteBox = root.querySelector('[data-audit-easy-note]');
     const easyNoteTextEl = root.querySelector('[data-audit-easy-note-text]');
+    const saveMsgEl = root.querySelector('[data-audit-save-msg]');
+    const saveProgressBtn = root.querySelector('[data-audit-save-progress]');
+    const rescanBtn = root.querySelector('[data-audit-rescan]');
 
-    // Always clear legacy saved progress so every visit starts completely fresh
+    // Always clear legacy browser storage so each fresh page load starts clean
     try {
         localStorage.removeItem('easy-gbp-checklist-v1-vi');
         localStorage.removeItem('easy-gbp-checklist-v1-en');
@@ -454,6 +457,17 @@ function initGbpChecklist() {
     const weights = { high: 3, medium: 2, optional: 1 };
     let auditStartTracked = false;
     const trackedMilestones = new Set();
+    let activeCode = '';
+    let saveTimer = null;
+    let isApplyingAuto = false;
+
+    function setSaveStatus(message, type = '') {
+        if (!saveMsgEl) return;
+        saveMsgEl.textContent = message;
+        saveMsgEl.classList.remove('is-success', 'is-error');
+        if (type === 'success') saveMsgEl.classList.add('is-success');
+        if (type === 'error') saveMsgEl.classList.add('is-error');
+    }
 
     function clearAutoMarkers() {
         root.querySelectorAll('[data-audit-auto-badge]').forEach((badge) => {
@@ -467,6 +481,7 @@ function initGbpChecklist() {
             detail.classList.remove('audit-auto-detail--pass', 'audit-auto-detail--fail');
         });
         if (liveResultBox) liveResultBox.hidden = true;
+        setSaveStatus('');
     }
 
     function setCodeStatus(message, type = '') {
@@ -477,11 +492,12 @@ function initGbpChecklist() {
         if (type === 'success') codeStatus.classList.add('is-success');
     }
 
-    function updateAudit() {
+    function computeAuditSnapshot() {
         let earnedWeight = 0;
         let totalWeight = 0;
         let completed = 0;
         let urgentRemaining = 0;
+        const checkedIds = [];
 
         checkboxes.forEach((checkbox) => {
             const item = checkbox.closest('.audit-item');
@@ -492,6 +508,7 @@ function initGbpChecklist() {
             if (checkbox.checked) {
                 completed += 1;
                 earnedWeight += weight;
+                checkedIds.push(checkbox.value);
             } else if (priority === 'high') {
                 urgentRemaining += 1;
             }
@@ -500,54 +517,132 @@ function initGbpChecklist() {
         const score = totalWeight ? Math.round((earnedWeight / totalWeight) * 100) : 0;
         const percent = checkboxes.length ? Math.round((completed / checkboxes.length) * 100) : 0;
 
-        if (scoreEl) scoreEl.textContent = String(score);
-        if (scoreRing) scoreRing.style.setProperty('--score', `${score * 3.6}deg`);
-        if (percentEl) percentEl.textContent = `${percent}%`;
-        if (progressEl) progressEl.style.width = `${percent}%`;
-        if (completedEl) completedEl.textContent = String(completed);
-        if (remainingEl) remainingEl.textContent = String(checkboxes.length - completed);
-        if (urgentEl) urgentEl.textContent = String(urgentRemaining);
+        return { score, percent, completed, remaining: checkboxes.length - completed, urgentRemaining, checkedIds };
+    }
+
+    function updateAudit() {
+        const snap = computeAuditSnapshot();
+
+        if (scoreEl) scoreEl.textContent = String(snap.score);
+        if (scoreRing) scoreRing.style.setProperty('--score', `${snap.score * 3.6}deg`);
+        if (percentEl) percentEl.textContent = `${snap.percent}%`;
+        if (progressEl) progressEl.style.width = `${snap.percent}%`;
+        if (completedEl) completedEl.textContent = String(snap.completed);
+        if (remainingEl) remainingEl.textContent = String(snap.remaining);
+        if (urgentEl) urgentEl.textContent = String(snap.urgentRemaining);
 
         root.querySelectorAll('[data-audit-group]').forEach((group) => {
             const groupDone = group.querySelector('[data-audit-group-done]');
             const checked = group.querySelectorAll('[data-audit-checkbox]:checked').length;
             if (groupDone) groupDone.textContent = String(checked);
         });
+
+        return snap;
+    }
+
+    async function saveProgressToSheet(manualTrigger = false) {
+        if (!activeCode) return;
+        const snap = computeAuditSnapshot();
+        const savingText = root.getAttribute('data-saving-text') || 'Saving...';
+        const saveBtnLabel = root.getAttribute('data-save-btn') || 'Save Progress';
+
+        setSaveStatus(savingText);
+        if (saveProgressBtn && manualTrigger) {
+            saveProgressBtn.disabled = true;
+            saveProgressBtn.textContent = savingText;
+        }
+
+        try {
+            const res = await fetch('/api/gbp-audit/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    code: activeCode,
+                    checkedIds: snap.checkedIds,
+                    totalScore: snap.score,
+                    completedCount: snap.completed,
+                    totalCount: checkboxes.length,
+                    lang,
+                }),
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || !payload.ok) {
+                setSaveStatus(payload.error || 'Could not save progress.', 'error');
+                return;
+            }
+            setSaveStatus(`✓ ${payload.message || 'Saved'}`, 'success');
+            if (manualTrigger) {
+                trackGaEvent('gbp_audit_save_progress', {
+                    code_active: true,
+                    total_score: snap.score,
+                    completed_count: snap.completed,
+                });
+            }
+        } catch (_) {
+            setSaveStatus(lang === 'vi' ? 'Lỗi mạng khi lưu tiến độ.' : 'Network error while saving.', 'error');
+        } finally {
+            if (saveProgressBtn && manualTrigger) {
+                saveProgressBtn.disabled = false;
+                saveProgressBtn.textContent = saveBtnLabel;
+            }
+        }
+    }
+
+    function scheduleSaveProgress() {
+        if (!activeCode || isApplyingAuto) return;
+        if (saveTimer) clearTimeout(saveTimer);
+        setSaveStatus(root.getAttribute('data-saving-text') || 'Saving...');
+        saveTimer = setTimeout(() => {
+            saveProgressToSheet(false);
+        }, 900);
     }
 
     function applyAutoCheckResult(data) {
+        isApplyingAuto = true;
         clearAutoMarkers();
+
+        activeCode = (data.code || '').trim().toUpperCase();
+        const savedSet = new Set(Array.isArray(data.savedCheckedIds) ? data.savedCheckedIds : []);
+
+        // Start from saved progress for this specific Access Code
         checkboxes.forEach((checkbox) => {
-            checkbox.checked = false;
+            checkbox.checked = savedSet.has(checkbox.value);
         });
 
         const checks = data.checks || {};
         const passLabel = root.getAttribute('data-auto-pass') || 'Auto: Passed';
         const failLabel = root.getAttribute('data-auto-fail') || 'Auto: Needs Fix';
 
+        let newlyUpgradedByAuto = false;
+
         Object.entries(checks).forEach(([itemId, info]) => {
             const itemEl = root.querySelector(`.audit-item[data-item-id="${itemId}"]`);
-            if (!itemEl) return;
+            if (!itemEl || !info || typeof info.passed !== 'boolean') return;
             const checkbox = itemEl.querySelector('[data-audit-checkbox]');
             const badge = itemEl.querySelector('[data-audit-auto-badge]');
             const detail = itemEl.querySelector('[data-audit-auto-detail]');
 
-            if (checkbox && info && typeof info.passed === 'boolean') {
-                checkbox.checked = info.passed;
+            if (checkbox) {
+                if (info.passed) {
+                    if (!checkbox.checked) newlyUpgradedByAuto = true;
+                    checkbox.checked = true;
+                } else if (!savedSet.has(itemId)) {
+                    checkbox.checked = false;
+                }
             }
-            if (badge && info && typeof info.passed === 'boolean') {
+            if (badge) {
                 badge.hidden = false;
                 badge.textContent = info.passed ? passLabel : failLabel;
                 badge.classList.add(info.passed ? 'audit-auto-badge--pass' : 'audit-auto-badge--fail');
             }
-            if (detail && info && info.detail) {
+            if (detail && info.detail) {
                 detail.hidden = false;
                 detail.textContent = info.detail;
                 detail.classList.add(info.passed ? 'audit-auto-detail--pass' : 'audit-auto-detail--fail');
             }
         });
 
-        // Open groups that have failed auto checks so client sees issues immediately
+        // Open groups that still have failed auto checks
         root.querySelectorAll('[data-audit-group]').forEach((group) => {
             if (group.querySelector('.audit-auto-badge--fail')) {
                 group.open = true;
@@ -585,9 +680,11 @@ function initGbpChecklist() {
         if (metricReviewsEl) {
             metricReviewsEl.textContent = typeof place.reviewCount === 'number' ? String(place.reviewCount) : '0';
         }
-        if (metricPhotosEl) {
-            const count = typeof place.photoCount === 'number' ? place.photoCount : 0;
-            metricPhotosEl.textContent = count >= 10 ? '10+' : String(count);
+        if (metricPostsEl) {
+            const pCount = typeof place.postsCount === 'number' ? place.postsCount : 0;
+            const activeLabel = root.getAttribute('data-posts-active') || 'Active';
+            const noneLabel = root.getAttribute('data-posts-none') || 'None';
+            metricPostsEl.textContent = pCount > 0 ? activeLabel : noneLabel;
         }
         if (metricAutoEl) {
             metricAutoEl.textContent = `${summary.autoPassed || 0}/${summary.autoTotal || 0}`;
@@ -606,35 +703,106 @@ function initGbpChecklist() {
             liveResultBox.hidden = false;
         }
 
-        updateAudit();
+        const snap = updateAudit();
+        isApplyingAuto = false;
+
+        if (newlyUpgradedByAuto || savedSet.size === 0) {
+            saveProgressToSheet(false);
+        } else {
+            setSaveStatus(
+                lang === 'vi'
+                    ? `✓ Đã khôi phục ${savedSet.size} mục đã lưu (${snap.score}/100) cho mã ${activeCode}.`
+                    : `✓ Restored ${savedSet.size} saved checks (${snap.score}/100) for ${activeCode}.`,
+                'success'
+            );
+        }
+    }
+
+    async function runCodeScan(rawCode) {
+        const loadingText = root.getAttribute('data-code-loading') || 'Scanning...';
+        const submitText = root.getAttribute('data-code-submit') || 'Check';
+        const genericError = root.getAttribute('data-code-error') || 'Unable to check right now.';
+
+        if (codeBtn) {
+            codeBtn.disabled = true;
+            codeBtn.textContent = loadingText;
+        }
+        if (rescanBtn) rescanBtn.disabled = true;
+        setCodeStatus(loadingText);
+
+        try {
+            const res = await fetch('/api/gbp-audit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: rawCode, lang }),
+            });
+
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || !payload.ok) {
+                setCodeStatus(payload.error || genericError, 'error');
+                trackGaEvent('gbp_audit_code_check', { status: 'failed', reason: payload.code || String(res.status) });
+                return;
+            }
+
+            applyAutoCheckResult(payload);
+            setCodeStatus(payload.statusMessage || '', 'success');
+            trackGaEvent('gbp_audit_code_check', {
+                status: 'success',
+                customer_type: payload.customerType || 'unknown',
+                auto_passed: payload.summary ? payload.summary.autoPassed : 0,
+            });
+        } catch (_) {
+            setCodeStatus(genericError, 'error');
+            trackGaEvent('gbp_audit_code_check', { status: 'network_error' });
+        } finally {
+            if (codeBtn) {
+                codeBtn.disabled = false;
+                codeBtn.textContent = submitText;
+            }
+            if (rescanBtn) rescanBtn.disabled = false;
+        }
     }
 
     checkboxes.forEach((checkbox) => checkbox.addEventListener('change', () => {
-        updateAudit();
-        const checkedCount = checkboxes.filter((c) => c.checked).length;
-        const pct = checkboxes.length ? Math.round((checkedCount / checkboxes.length) * 100) : 0;
-        const scoreVal = scoreEl ? parseInt(scoreEl.textContent || '0', 10) : 0;
+        const snap = updateAudit();
+        scheduleSaveProgress();
 
-        if (!auditStartTracked && checkedCount > 0) {
+        if (!auditStartTracked && snap.completed > 0) {
             auditStartTracked = true;
-            trackGaEvent('gbp_audit_start', { completed_count: checkedCount });
+            trackGaEvent('gbp_audit_start', { completed_count: snap.completed });
         }
 
         [25, 50, 100].forEach((milestone) => {
-            if (pct >= milestone && !trackedMilestones.has(milestone)) {
+            if (snap.percent >= milestone && !trackedMilestones.has(milestone)) {
                 trackedMilestones.add(milestone);
                 trackGaEvent('gbp_audit_milestone', {
                     milestone_percent: milestone,
-                    audit_score: scoreVal,
+                    audit_score: snap.score,
                 });
             }
         });
     }));
 
+    if (saveProgressBtn) {
+        saveProgressBtn.addEventListener('click', () => {
+            if (saveTimer) clearTimeout(saveTimer);
+            saveProgressToSheet(true);
+        });
+    }
+
+    if (rescanBtn) {
+        rescanBtn.addEventListener('click', () => {
+            if (!activeCode) return;
+            runCodeScan(activeCode);
+        });
+    }
+
     if (resetButton) {
         resetButton.addEventListener('click', () => {
             const message = root.getAttribute('data-reset-confirm') || 'Reset checklist?';
             if (!window.confirm(message)) return;
+            if (saveTimer) clearTimeout(saveTimer);
+            activeCode = '';
             checkboxes.forEach((checkbox) => { checkbox.checked = false; });
             clearAutoMarkers();
             if (codeInput) codeInput.value = '';
@@ -655,42 +823,7 @@ function initGbpChecklist() {
                 return;
             }
 
-            const loadingText = root.getAttribute('data-code-loading') || 'Scanning...';
-            const submitText = root.getAttribute('data-code-submit') || 'Check';
-            const genericError = root.getAttribute('data-code-error') || 'Unable to check right now.';
-
-            codeBtn.disabled = true;
-            codeBtn.textContent = loadingText;
-            setCodeStatus(loadingText);
-
-            try {
-                const res = await fetch('/api/gbp-audit', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code: rawCode, lang }),
-                });
-
-                const payload = await res.json().catch(() => ({}));
-                if (!res.ok || !payload.ok) {
-                    setCodeStatus(payload.error || genericError, 'error');
-                    trackGaEvent('gbp_audit_code_check', { status: 'failed', reason: payload.code || String(res.status) });
-                    return;
-                }
-
-                applyAutoCheckResult(payload);
-                setCodeStatus(payload.statusMessage || '', 'success');
-                trackGaEvent('gbp_audit_code_check', {
-                    status: 'success',
-                    customer_type: payload.customerType || 'unknown',
-                    auto_passed: payload.summary ? payload.summary.autoPassed : 0,
-                });
-            } catch (_) {
-                setCodeStatus(genericError, 'error');
-                trackGaEvent('gbp_audit_code_check', { status: 'network_error' });
-            } finally {
-                codeBtn.disabled = false;
-                codeBtn.textContent = submitText;
-            }
+            await runCodeScan(rawCode);
         });
     }
 
