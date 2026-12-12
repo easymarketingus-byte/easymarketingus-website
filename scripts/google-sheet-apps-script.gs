@@ -27,6 +27,18 @@ function onOpen() {
     .addToUi();
 }
 
+function onEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    const sheet = e.range.getSheet();
+    if (sheet.getName() !== SHEET_CUSTOMERS) return;
+    // If column D (Link Google Maps) is edited on row >= 2, clear old Place ID (column G) so next scan resolves the new link
+    if (e.range.getColumn() === 4 && e.range.getRow() >= 2) {
+      sheet.getRange(e.range.getRow(), 7).clearContent();
+    }
+  } catch (_) {}
+}
+
 function setupSheets() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 

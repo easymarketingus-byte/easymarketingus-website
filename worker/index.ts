@@ -67,16 +67,26 @@ interface SerpPlace {
   booking_link?: string;
   reserve_a_table?: string;
   order_online?: string;
+  order_online_link?: string;
   posts?: SerpPost[];
   user_reviews?: {
     most_relevant?: SerpUserReview[];
   };
 }
 
+interface SerpKnowledgeGraph {
+  title?: string;
+  place_id?: string;
+  address?: string;
+  description?: string;
+  merchant_description?: string;
+}
+
 interface SerpMapsResponse {
   error?: string;
   place_results?: SerpPlace;
   local_results?: SerpPlace[];
+  knowledge_graph?: SerpKnowledgeGraph;
 }
 
 interface CheckEvaluation {
@@ -85,6 +95,7 @@ interface CheckEvaluation {
 }
 
 const ALLOWED_MAPS_HOSTS = new Set([
+  'share.google',
   'maps.app.goo.gl',
   'goo.gl',
   'g.page',
@@ -117,7 +128,7 @@ function isAllowedMapsUrl(rawUrl: string): boolean {
 async function resolveFinalMapsUrl(rawUrl: string): Promise<string> {
   if (!isAllowedMapsUrl(rawUrl)) return rawUrl;
   const host = new URL(rawUrl).hostname.toLowerCase();
-  if (host !== 'maps.app.goo.gl' && host !== 'goo.gl' && host !== 'g.page') {
+  if (host !== 'share.google' && host !== 'maps.app.goo.gl' && host !== 'goo.gl' && host !== 'g.page') {
     return rawUrl;
   }
 
@@ -127,7 +138,7 @@ async function resolveFinalMapsUrl(rawUrl: string): Promise<string> {
       redirect: 'follow',
       signal: AbortSignal.timeout(6000),
       headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; EasyMarketingAudit/1.0)',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
     });
     const finalUrl = res.url || rawUrl;
@@ -146,11 +157,13 @@ function parseMapsUrlHints(urlStr: string): {
   lng?: number;
   placeIdFromUrl?: string;
   dataIdFromUrl?: string;
+  kgmidFromUrl?: string;
 } {
   try {
     const u = new URL(urlStr);
     const placeIdParam = u.searchParams.get('query_place_id') || u.searchParams.get('place_id') || undefined;
     const qParam = u.searchParams.get('q') || u.searchParams.get('query') || undefined;
+    const kgmidParam = u.searchParams.get('kgmid') || undefined;
 
     let queryFromUrl = qParam;
     const placeMatch = u.pathname.match(/\/maps\/place\/([^/]+)/i);
@@ -181,17 +194,25 @@ function parseMapsUrlHints(urlStr: string): {
       lng: Number.isFinite(lng) ? lng : undefined,
       placeIdFromUrl: placeIdParam?.trim() || undefined,
       dataIdFromUrl,
+      kgmidFromUrl: kgmidParam?.trim() || undefined,
     };
   } catch {
     return {};
   }
 }
 
-async function querySerpApi(params: Record<string, string>, apiKey: string): Promise<SerpMapsResponse | null> {
+async function querySerpApi(
+  params: Record<string, string>,
+  apiKey: string,
+  engine: 'google_maps' | 'google' = 'google_maps'
+): Promise<SerpMapsResponse | null> {
   const url = new URL('https://serpapi.com/search.json');
-  url.searchParams.set('engine', 'google_maps');
+  url.searchParams.set('engine', engine);
   url.searchParams.set('hl', 'en');
   url.searchParams.set('no_cache', 'true');
+  if (engine === 'google') {
+    url.searchParams.set('gl', 'us');
+  }
   url.searchParams.set('api_key', apiKey);
 
   for (const [k, v] of Object.entries(params)) {
@@ -216,12 +237,13 @@ async function fetchPlaceViaSerpApi(
     shopName?: string;
   },
   apiKey: string
-): Promise<{ place: SerpPlace | null; resolvedMapsUrl: string }> {
+): Promise<{ place: SerpPlace | null; resolvedMapsUrl: string; merchantDescription?: string }> {
   let resolvedMapsUrl = opts.mapsUrl || '';
+  let merchantDescription: string | undefined;
 
   // 1. Fastest & exact (1 credit): direct place_id saved in Sheet
   if (opts.placeId) {
-    const byId = await querySerpApi({ place_id: opts.placeId }, apiKey);
+    const byId = await querySerpApi({ place_id: opts.placeId }, apiKey, 'google_maps');
     if (byId?.place_results) {
       return { place: byId.place_results, resolvedMapsUrl };
     }
@@ -233,23 +255,57 @@ async function fetchPlaceViaSerpApi(
     hints = parseMapsUrlHints(resolvedMapsUrl);
 
     if (hints.placeIdFromUrl) {
-      const byUrlId = await querySerpApi({ place_id: hints.placeIdFromUrl }, apiKey);
+      const byUrlId = await querySerpApi({ place_id: hints.placeIdFromUrl }, apiKey, 'google_maps');
       if (byUrlId?.place_results) {
         return { place: byUrlId.place_results, resolvedMapsUrl };
       }
     }
 
-    // 2. Direct exact place fetch using Google Maps data_id + coordinates (1 credit)
+    // 2. Exact branch resolution for share.google / Google Search links containing kgmid
+    if (hints.kgmidFromUrl) {
+      const kgRes = await querySerpApi(
+        {
+          q: hints.queryFromUrl || opts.shopName || 'business',
+          kgmid: hints.kgmidFromUrl,
+        },
+        apiKey,
+        'google'
+      );
+      const kg = kgRes?.knowledge_graph;
+      merchantDescription = kg?.merchant_description || kg?.description || undefined;
+      if (kg?.place_id) {
+        const byKgPlaceId = await querySerpApi({ place_id: kg.place_id }, apiKey, 'google_maps');
+        if (byKgPlaceId?.place_results) {
+          return { place: byKgPlaceId.place_results, resolvedMapsUrl, merchantDescription };
+        }
+      }
+      // Fallback: if KG returned exact address, search Maps with "Title + Address"
+      if (kg?.title && kg?.address) {
+        const byKgAddr = await querySerpApi({ q: `${kg.title} ${kg.address}` }, apiKey, 'google_maps');
+        if (byKgAddr?.place_results) {
+          return { place: byKgAddr.place_results, resolvedMapsUrl, merchantDescription };
+        }
+        const localHit = byKgAddr?.local_results?.[0];
+        if (localHit?.place_id) {
+          const detailed = await querySerpApi({ place_id: localHit.place_id }, apiKey, 'google_maps');
+          if (detailed?.place_results) {
+            return { place: detailed.place_results, resolvedMapsUrl, merchantDescription };
+          }
+        }
+      }
+    }
+
+    // 3. Direct exact place fetch using Google Maps data_id + coordinates (1 credit)
     if (hints.dataIdFromUrl && typeof hints.lat === 'number' && typeof hints.lng === 'number') {
       const dataParam = `!4m5!3m4!1s${hints.dataIdFromUrl}!8m2!3d${hints.lat}!4d${hints.lng}`;
-      const byData = await querySerpApi({ type: 'place', data: dataParam }, apiKey);
+      const byData = await querySerpApi({ type: 'place', data: dataParam }, apiKey, 'google_maps');
       if (byData?.place_results) {
         return { place: byData.place_results, resolvedMapsUrl };
       }
     }
   }
 
-  // 3. Fallback search by place name + coordinates
+  // 4. Fallback search by place name + coordinates
   const textQuery = hints.queryFromUrl || opts.shopName || '';
   if (!textQuery) {
     return { place: null, resolvedMapsUrl };
@@ -260,14 +316,14 @@ async function fetchPlaceViaSerpApi(
     searchParams.ll = `@${hints.lat},${hints.lng},15z`;
   }
 
-  const searchRes = await querySerpApi(searchParams, apiKey);
+  const searchRes = await querySerpApi(searchParams, apiKey, 'google_maps');
   if (searchRes?.place_results) {
     return { place: searchRes.place_results, resolvedMapsUrl };
   }
 
   const firstLocal = searchRes?.local_results?.[0];
   if (firstLocal?.place_id) {
-    const detailed = await querySerpApi({ place_id: firstLocal.place_id }, apiKey);
+    const detailed = await querySerpApi({ place_id: firstLocal.place_id }, apiKey, 'google_maps');
     if (detailed?.place_results) {
       return { place: detailed.place_results, resolvedMapsUrl };
     }
@@ -319,8 +375,9 @@ function countHourDays(place: SerpPlace): number {
 }
 
 function isRecentRelativeText(text?: string, maxDays = 30): boolean {
-  const rel = (text || '').toLowerCase();
-  if (!rel) return false;
+  const raw = (text || '').trim();
+  if (!raw) return false;
+  const rel = raw.toLowerCase();
   if (/\b(just now|second|seconds|minute|minutes|hour|hours|today|yesterday)\b/.test(rel)) return true;
   const dayMatch = rel.match(/(\d+|a|an)\s+days?\s+ago/);
   if (dayMatch) {
@@ -337,6 +394,12 @@ function isRecentRelativeText(text?: string, maxDays = 30): boolean {
     const n = monthMatch[1] === 'a' || monthMatch[1] === 'an' ? 1 : Number(monthMatch[1]);
     return n * 30 <= maxDays;
   }
+  // Support absolute dates like "Nov 23, 2026" or "Dec 5"
+  const parsedTs = Date.parse(raw);
+  if (Number.isFinite(parsedTs)) {
+    const diffDays = (Date.now() - parsedTs) / (24 * 60 * 60 * 1000);
+    return diffDays >= -2 && diffDays <= maxDays;
+  }
   return false;
 }
 
@@ -350,7 +413,11 @@ function isRecentReviewDate(review: SerpUserReview): boolean {
   return isRecentRelativeText(review.date, 60);
 }
 
-async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
+async function evaluatePlace(
+  place: SerpPlace,
+  lang: 'vi' | 'en',
+  merchantDescription?: string
+): Promise<{
   checks: Record<string, CheckEvaluation>;
   autoPassed: number;
   autoTotal: number;
@@ -471,7 +538,7 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
   };
 
   // 8. Description (only auto-pass when detected, never false-fail because Google Maps hides owner description on many profiles)
-  const desc = (place.description || '').trim();
+  const desc = (place.description || merchantDescription || '').trim();
   if (desc.length >= 20) {
     checks['description'] = {
       passed: true,
@@ -555,10 +622,20 @@ async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
           ? 'Bài Google Posts chưa gắn nút kêu gọi hành động (CTA).'
           : 'Google Posts are missing a call-to-action button.',
     };
+
+    const hasDetailedLocalPost = posts.some((p) => (p.description || '').trim().length >= 80);
+    if (hasDetailedLocalPost) {
+      checks['local-content'] = {
+        passed: true,
+        detail: isVi
+          ? `Phát hiện ${postsCount} bài Google Posts có nội dung mô tả dịch vụ & địa phương rõ ràng.`
+          : `${postsCount} Google Posts found with detailed local and service content.`,
+      };
+    }
   }
 
-  // 12. Booking link (auto-pass if present; skip false-fail since many salons link booking on their website)
-  if (place.booking_link || place.reserve_a_table || place.order_online) {
+  // 12. Booking / ordering link (auto-pass if present; skip false-fail since many salons link booking on their website)
+  if (place.booking_link || place.reserve_a_table || place.order_online || place.order_online_link) {
     checks['booking-link'] = {
       passed: true,
       detail: isVi
@@ -712,7 +789,7 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
   const shopName = (sheetData.shopName || '').trim();
 
   // 2. Fetch fresh live Google Maps listing via SerpApi (no_cache=true)
-  const { place, resolvedMapsUrl } = await fetchPlaceViaSerpApi(
+  const { place, resolvedMapsUrl, merchantDescription } = await fetchPlaceViaSerpApi(
     {
       placeId: sheetData.placeId,
       mapsUrl,
@@ -735,7 +812,7 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
   }
 
   // 3. Evaluate live public criteria
-  const evaluation = await evaluatePlace(place, lang);
+  const evaluation = await evaluatePlace(place, lang, merchantDescription);
   const directMapsLink =
     resolvedMapsUrl ||
     (place.place_id
