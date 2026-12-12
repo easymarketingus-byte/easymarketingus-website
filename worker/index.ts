@@ -8,7 +8,7 @@ interface WorkerExecutionContext {
 
 export interface Env {
   ASSETS: AssetsBinding;
-  GOOGLE_PLACES_API_KEY?: string;
+  SERPAPI_API_KEY?: string;
   SHEET_WEBHOOK_URL?: string;
   SHEET_WEBHOOK_SECRET?: string;
 }
@@ -26,75 +26,54 @@ interface SheetLookupResponse {
   error?: string;
 }
 
-interface PlaceReview {
-  publishTime?: string;
+interface SerpUserReview {
+  date?: string;
+  date_iso8601?: string;
   rating?: number;
+  response?: { text?: string };
 }
 
-interface PlaceData {
-  id?: string;
-  displayName?: { text?: string };
-  formattedAddress?: string;
-  nationalPhoneNumber?: string;
-  internationalPhoneNumber?: string;
-  websiteUri?: string;
-  regularOpeningHours?: { weekdayDescriptions?: string[] };
-  currentOpeningHours?: { weekdayDescriptions?: string[] };
-  primaryType?: string;
-  primaryTypeDisplayName?: { text?: string };
-  types?: string[];
+interface SerpPlace {
+  title?: string;
+  place_id?: string;
+  data_id?: string;
+  data_cid?: string;
+  address?: string;
+  phone?: string;
+  website?: string;
   rating?: number;
-  userRatingCount?: number;
-  photos?: Array<{ name?: string }>;
-  reviews?: PlaceReview[];
-  editorialSummary?: { text?: string };
-  businessStatus?: string;
-  parkingOptions?: Record<string, boolean>;
-  paymentOptions?: Record<string, boolean>;
-  accessibilityOptions?: Record<string, boolean>;
-  dineIn?: boolean;
-  takeout?: boolean;
-  delivery?: boolean;
-  reservable?: boolean;
-  googleMapsUri?: string;
+  reviews?: number;
+  type?: string | string[];
+  types?: string[];
+  hours?: Array<Record<string, string>>;
+  operating_hours?: Record<string, string>;
+  open_state?: string;
+  description?: string;
+  unclaimed_listing?: boolean;
+  service_options?: Record<string, boolean>;
+  extensions?: Array<Record<string, unknown>>;
+  images?: Array<{ title?: string; thumbnail?: string }>;
+  thumbnail?: string;
+  photos_link?: string;
+  booking_link?: string;
+  reserve_a_table?: string;
+  order_online?: string;
+  posts?: Array<Record<string, unknown>>;
+  user_reviews?: {
+    most_relevant?: SerpUserReview[];
+  };
+}
+
+interface SerpMapsResponse {
+  error?: string;
+  place_results?: SerpPlace;
+  local_results?: SerpPlace[];
 }
 
 interface CheckEvaluation {
   passed: boolean;
   detail: string;
 }
-
-const PLACE_FIELD_MASK = [
-  'id',
-  'displayName',
-  'formattedAddress',
-  'nationalPhoneNumber',
-  'internationalPhoneNumber',
-  'websiteUri',
-  'regularOpeningHours',
-  'currentOpeningHours',
-  'primaryType',
-  'primaryTypeDisplayName',
-  'types',
-  'rating',
-  'userRatingCount',
-  'photos',
-  'reviews',
-  'editorialSummary',
-  'businessStatus',
-  'parkingOptions',
-  'paymentOptions',
-  'accessibilityOptions',
-  'dineIn',
-  'takeout',
-  'delivery',
-  'reservable',
-  'googleMapsUri',
-].join(',');
-
-const SEARCH_FIELD_MASK = PLACE_FIELD_MASK.split(',')
-  .map((field) => `places.${field}`)
-  .join(',');
 
 const ALLOWED_MAPS_HOSTS = new Set([
   'maps.app.goo.gl',
@@ -137,9 +116,9 @@ async function resolveFinalMapsUrl(rawUrl: string): Promise<string> {
     const res = await fetch(rawUrl, {
       method: 'GET',
       redirect: 'follow',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(6000),
       headers: {
-        'User-Agent': 'EasyMarketing-GBP-Audit/1.0',
+        'User-Agent': 'Mozilla/5.0 (compatible; EasyMarketingAudit/1.0)',
       },
     });
     const finalUrl = res.url || rawUrl;
@@ -157,6 +136,7 @@ function parseMapsUrlHints(urlStr: string): {
   lat?: number;
   lng?: number;
   placeIdFromUrl?: string;
+  dataIdFromUrl?: string;
 } {
   try {
     const u = new URL(urlStr);
@@ -171,83 +151,120 @@ function parseMapsUrlHints(urlStr: string): {
 
     let lat: number | undefined;
     let lng: number | undefined;
-    const coordMatch = urlStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-    if (coordMatch) {
-      lat = Number(coordMatch[1]);
-      lng = Number(coordMatch[2]);
+    const bangCoord = urlStr.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (bangCoord) {
+      lat = Number(bangCoord[1]);
+      lng = Number(bangCoord[2]);
     } else {
-      const bangMatch = urlStr.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-      if (bangMatch) {
-        lat = Number(bangMatch[1]);
-        lng = Number(bangMatch[2]);
+      const atCoord = urlStr.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (atCoord) {
+        lat = Number(atCoord[1]);
+        lng = Number(atCoord[2]);
       }
     }
+
+    const dataIdMatch = urlStr.match(/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i);
+    const dataIdFromUrl = dataIdMatch?.[1];
 
     return {
       queryFromUrl: queryFromUrl?.trim() || undefined,
       lat: Number.isFinite(lat) ? lat : undefined,
       lng: Number.isFinite(lng) ? lng : undefined,
       placeIdFromUrl: placeIdParam?.trim() || undefined,
+      dataIdFromUrl,
     };
   } catch {
     return {};
   }
 }
 
-async function fetchPlaceById(placeId: string, apiKey: string, lang: 'vi' | 'en'): Promise<PlaceData | null> {
-  const cleanId = placeId.replace(/^places\//, '').trim();
-  if (!cleanId) return null;
+async function querySerpApi(params: Record<string, string>, apiKey: string): Promise<SerpMapsResponse | null> {
+  const url = new URL('https://serpapi.com/search.json');
+  url.searchParams.set('engine', 'google_maps');
+  url.searchParams.set('hl', 'en');
+  url.searchParams.set('api_key', apiKey);
 
-  const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(cleanId)}?languageCode=${lang === 'vi' ? 'vi' : 'en'}`;
-  const res = await fetch(url, {
-    method: 'GET',
-    signal: AbortSignal.timeout(8000),
-    headers: {
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': PLACE_FIELD_MASK,
-    },
-  });
-
-  if (!res.ok) return null;
-  return (await res.json()) as PlaceData;
-}
-
-async function searchPlace(
-  textQuery: string,
-  apiKey: string,
-  lang: 'vi' | 'en',
-  lat?: number,
-  lng?: number
-): Promise<PlaceData | null> {
-  const body: Record<string, unknown> = {
-    textQuery,
-    maxResultCount: 1,
-    languageCode: lang === 'vi' ? 'vi' : 'en',
-  };
-
-  if (typeof lat === 'number' && typeof lng === 'number') {
-    body.locationBias = {
-      circle: {
-        center: { latitude: lat, longitude: lng },
-        radius: 1500.0,
-      },
-    };
+  for (const [k, v] of Object.entries(params)) {
+    if (v) url.searchParams.set(k, v);
   }
 
-  const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
-    method: 'POST',
-    signal: AbortSignal.timeout(8000),
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask': SEARCH_FIELD_MASK,
-    },
-    body: JSON.stringify(body),
+  const res = await fetch(url.toString(), {
+    method: 'GET',
+    signal: AbortSignal.timeout(12000),
   });
 
   if (!res.ok) return null;
-  const data = (await res.json()) as { places?: PlaceData[] };
-  return data.places?.[0] ?? null;
+  const data = (await res.json()) as SerpMapsResponse;
+  if (data.error) return null;
+  return data;
+}
+
+async function fetchPlaceViaSerpApi(
+  opts: {
+    placeId?: string;
+    mapsUrl?: string;
+    shopName?: string;
+  },
+  apiKey: string
+): Promise<{ place: SerpPlace | null; resolvedMapsUrl: string }> {
+  let resolvedMapsUrl = opts.mapsUrl || '';
+
+  // 1. Fastest & exact (1 credit): direct place_id saved in Sheet
+  if (opts.placeId) {
+    const byId = await querySerpApi({ place_id: opts.placeId }, apiKey);
+    if (byId?.place_results) {
+      return { place: byId.place_results, resolvedMapsUrl };
+    }
+  }
+
+  let hints: ReturnType<typeof parseMapsUrlHints> = {};
+  if (opts.mapsUrl) {
+    resolvedMapsUrl = await resolveFinalMapsUrl(opts.mapsUrl);
+    hints = parseMapsUrlHints(resolvedMapsUrl);
+
+    if (hints.placeIdFromUrl) {
+      const byUrlId = await querySerpApi({ place_id: hints.placeIdFromUrl }, apiKey);
+      if (byUrlId?.place_results) {
+        return { place: byUrlId.place_results, resolvedMapsUrl };
+      }
+    }
+
+    // 2. Direct exact place fetch using Google Maps data_id + coordinates (1 credit)
+    if (hints.dataIdFromUrl && typeof hints.lat === 'number' && typeof hints.lng === 'number') {
+      const dataParam = `!4m5!3m4!1s${hints.dataIdFromUrl}!8m2!3d${hints.lat}!4d${hints.lng}`;
+      const byData = await querySerpApi({ type: 'place', data: dataParam }, apiKey);
+      if (byData?.place_results) {
+        return { place: byData.place_results, resolvedMapsUrl };
+      }
+    }
+  }
+
+  // 3. Fallback search by place name + coordinates
+  const textQuery = hints.queryFromUrl || opts.shopName || '';
+  if (!textQuery) {
+    return { place: null, resolvedMapsUrl };
+  }
+
+  const searchParams: Record<string, string> = { q: textQuery };
+  if (typeof hints.lat === 'number' && typeof hints.lng === 'number') {
+    searchParams.ll = `@${hints.lat},${hints.lng},15z`;
+  }
+
+  const searchRes = await querySerpApi(searchParams, apiKey);
+  if (searchRes?.place_results) {
+    return { place: searchRes.place_results, resolvedMapsUrl };
+  }
+
+  const firstLocal = searchRes?.local_results?.[0];
+  if (firstLocal?.place_id) {
+    const detailed = await querySerpApi({ place_id: firstLocal.place_id }, apiKey);
+    if (detailed?.place_results) {
+      return { place: detailed.place_results, resolvedMapsUrl };
+    }
+    return { place: firstLocal, resolvedMapsUrl };
+  }
+
+  return { place: firstLocal || null, resolvedMapsUrl };
 }
 
 async function checkWebsiteReachable(rawUri: string): Promise<{ ok: boolean; https: boolean }> {
@@ -268,21 +285,51 @@ async function checkWebsiteReachable(rawUri: string): Promise<{ ok: boolean; htt
   }
 }
 
-function hasAnyTrue(obj?: Record<string, boolean>): boolean {
-  if (!obj) return false;
-  return Object.values(obj).some((v) => v === true);
+function normalizeTypes(place: SerpPlace): string[] {
+  const list: string[] = [];
+  if (Array.isArray(place.type)) {
+    list.push(...place.type);
+  } else if (typeof place.type === 'string' && place.type.trim()) {
+    list.push(place.type.trim());
+  }
+  if (Array.isArray(place.types)) {
+    list.push(...place.types);
+  }
+  return Array.from(new Set(list.map((t) => t.trim()).filter(Boolean)));
 }
 
-async function evaluatePlace(place: PlaceData, lang: 'vi' | 'en'): Promise<{
+function countHourDays(place: SerpPlace): number {
+  if (Array.isArray(place.hours) && place.hours.length > 0) {
+    return place.hours.length;
+  }
+  if (place.operating_hours && typeof place.operating_hours === 'object') {
+    return Object.keys(place.operating_hours).length;
+  }
+  return 0;
+}
+
+function isRecentReviewDate(review: SerpUserReview): boolean {
+  if (review.date_iso8601) {
+    const ts = Date.parse(review.date_iso8601);
+    if (Number.isFinite(ts)) {
+      return ts >= Date.now() - 60 * 24 * 60 * 60 * 1000;
+    }
+  }
+  const rel = (review.date || '').toLowerCase();
+  return /\b(day|days|week|weeks|hour|hours|minute|minutes|a month ago|1 month ago|2 months ago)\b/.test(rel);
+}
+
+async function evaluatePlace(place: SerpPlace, lang: 'vi' | 'en'): Promise<{
   checks: Record<string, CheckEvaluation>;
   autoPassed: number;
   autoTotal: number;
   autoScore: number;
+  photoCount: number;
 }> {
   const isVi = lang === 'vi';
   const checks: Record<string, CheckEvaluation> = {};
 
-  const name = place.displayName?.text?.trim() || '';
+  const name = (place.title || '').trim();
   const looksStuffed = name.length > 65 || /\b(near me|best|cheap|#1)\b/i.test(name) || name.includes('|');
   checks['real-name'] = {
     passed: Boolean(name) && !looksStuffed,
@@ -299,71 +346,69 @@ async function evaluatePlace(place: PlaceData, lang: 'vi' | 'en'): Promise<{
         : 'Business name is missing.',
   };
 
-  const primaryCat = place.primaryTypeDisplayName?.text || place.primaryType || '';
+  const categories = normalizeTypes(place);
   checks['primary-category'] = {
-    passed: Boolean(primaryCat),
-    detail: primaryCat
-      ? isVi
-        ? `Danh mục chính: ${primaryCat}.`
-        : `Primary category: ${primaryCat}.`
-      : isVi
-        ? 'Chưa xác định được danh mục chính.'
-        : 'Primary category not detected.',
+    passed: categories.length >= 1,
+    detail:
+      categories.length >= 1
+        ? isVi
+          ? `Danh mục chính: ${categories[0]}.`
+          : `Primary category: ${categories[0]}.`
+        : isVi
+          ? 'Chưa xác định được danh mục chính.'
+          : 'Primary category not detected.',
   };
 
-  const ignoredGenericTypes = new Set(['point_of_interest', 'establishment']);
-  const meaningfulTypes = (place.types || []).filter((t) => !ignoredGenericTypes.has(t));
   checks['secondary-categories'] = {
-    passed: meaningfulTypes.length >= 2,
+    passed: categories.length >= 2,
     detail:
-      meaningfulTypes.length >= 2
+      categories.length >= 2
         ? isVi
-          ? `Đã có ${meaningfulTypes.length} nhóm danh mục liên quan.`
-          : `${meaningfulTypes.length} relevant categories detected.`
+          ? `Đã có ${categories.length} danh mục: ${categories.join(', ')}.`
+          : `${categories.length} categories configured: ${categories.join(', ')}.`
         : isVi
-          ? 'Chỉ thấy 1 danh mục — nên bổ sung thêm danh mục phụ liên quan.'
-          : 'Only 1 category detected — consider adding relevant secondary categories.',
+          ? 'Chỉ thấy 1 danh mục chính — nên bổ sung thêm danh mục phụ liên quan.'
+          : 'Only 1 category found — add relevant secondary categories.',
   };
 
   checks['address'] = {
-    passed: Boolean(place.formattedAddress),
-    detail: place.formattedAddress
+    passed: Boolean(place.address),
+    detail: place.address
       ? isVi
-        ? `Địa chỉ: ${place.formattedAddress}.`
-        : `Address: ${place.formattedAddress}.`
+        ? `Địa chỉ: ${place.address}.`
+        : `Address: ${place.address}.`
       : isVi
         ? 'Chưa thấy địa chỉ công khai trên hồ sơ.'
-        : 'Public address is missing on the profile.',
+        : 'Public address is missing on the listing.',
   };
 
-  const phone = place.nationalPhoneNumber || place.internationalPhoneNumber || '';
   checks['phone'] = {
-    passed: Boolean(phone),
-    detail: phone
+    passed: Boolean(place.phone),
+    detail: place.phone
       ? isVi
-        ? `Số điện thoại đang hiển thị: ${phone}.`
-        : `Phone number listed: ${phone}.`
+        ? `Số điện thoại đang hiển thị: ${place.phone}.`
+        : `Phone number listed: ${place.phone}.`
       : isVi
         ? 'Thiếu số điện thoại trên Google Maps.'
         : 'No phone number listed on Google Maps.',
   };
 
-  if (place.websiteUri) {
-    const webStatus = await checkWebsiteReachable(place.websiteUri);
+  if (place.website) {
+    const webStatus = await checkWebsiteReachable(place.website);
     checks['website'] = {
       passed: webStatus.https && webStatus.ok,
       detail:
         webStatus.https && webStatus.ok
           ? isVi
-            ? `Website hoạt động tốt (HTTPS): ${place.websiteUri}.`
-            : `Website is live over HTTPS: ${place.websiteUri}.`
+            ? `Website hoạt động tốt (HTTPS): ${place.website}.`
+            : `Website is live over HTTPS: ${place.website}.`
           : !webStatus.https
             ? isVi
-              ? `Website chưa dùng HTTPS: ${place.websiteUri}.`
-              : `Website is not using HTTPS: ${place.websiteUri}.`
+              ? `Website chưa dùng HTTPS: ${place.website}.`
+              : `Website is not using HTTPS: ${place.website}.`
             : isVi
-              ? `Website có gắn link nhưng khó truy cập (${place.websiteUri}) — nên kiểm tra lại.`
-              : `Website URL had a reachability issue (${place.websiteUri}) — please verify.`,
+              ? `Website có gắn link nhưng khó truy cập (${place.website}) — nên kiểm tra lại.`
+              : `Website URL had a reachability issue (${place.website}) — please verify.`,
     };
   } else {
     checks['website'] = {
@@ -374,54 +419,48 @@ async function evaluatePlace(place: PlaceData, lang: 'vi' | 'en'): Promise<{
     };
   }
 
-  const weekdayCount =
-    place.regularOpeningHours?.weekdayDescriptions?.length ||
-    place.currentOpeningHours?.weekdayDescriptions?.length ||
-    0;
+  const daysCount = countHourDays(place);
   checks['hours'] = {
-    passed: weekdayCount >= 7,
+    passed: daysCount >= 7,
     detail:
-      weekdayCount >= 7
+      daysCount >= 7
         ? isVi
-          ? 'Đã khai báo đủ lịch mở cửa cả 7 ngày trong tuần.'
+          ? 'Đã khai báo đủ lịch mở cửa 7 ngày trong tuần.'
           : 'Full 7-day business hours are published.'
         : isVi
           ? 'Chưa thấy lịch mở cửa đầy đủ 7 ngày trên hồ sơ.'
           : 'Complete 7-day opening hours were not found.',
   };
 
-  const summaryText = place.editorialSummary?.text?.trim() || '';
+  const desc = (place.description || '').trim();
   checks['description'] = {
-    passed: summaryText.length >= 20,
+    passed: desc.length >= 20,
     detail:
-      summaryText.length >= 20
+      desc.length >= 20
         ? isVi
-          ? 'Hồ sơ đã có phần mô tả rõ ràng.'
-          : 'Business summary is present on the listing.'
+          ? 'Hồ sơ đã có phần mô tả doanh nghiệp.'
+          : 'Business description is present on the profile.'
         : isVi
           ? 'Chưa thấy phần mô tả doanh nghiệp — nên bổ sung giới thiệu dịch vụ & khu vực.'
-          : 'Business description not detected — add a clear overview of services and location.',
+          : 'Business description not detected — add a clear overview of services and area.',
   };
 
-  const photoCount = place.photos?.length || 0;
+  const imageGroups = Array.isArray(place.images) ? place.images.length : 0;
+  const hasPhotoGallery = imageGroups >= 3 || Boolean(place.photos_link && imageGroups >= 2);
+  const photoCount = imageGroups > 0 ? imageGroups : place.thumbnail ? 1 : 0;
   checks['service-photos'] = {
-    passed: photoCount >= 5,
-    detail:
-      photoCount >= 10
-        ? isVi
-          ? 'Có từ 10+ hình ảnh công khai trên Google Maps.'
-          : '10+ public photos found on Google Maps.'
-        : photoCount >= 5
-          ? isVi
-            ? `Có ${photoCount} hình ảnh công khai (nên cập nhật thêm ảnh mới đều đặn).`
-            : `${photoCount} public photos found (keep adding fresh real photos).`
-          : isVi
-            ? `Mới thấy ${photoCount} ảnh — cần bổ sung ít nhất 5–10 ảnh dịch vụ thật.`
-            : `Only ${photoCount} photos found — upload at least 5–10 authentic service photos.`,
+    passed: hasPhotoGallery,
+    detail: hasPhotoGallery
+      ? isVi
+        ? `Thư viện ảnh có ${imageGroups} nhóm hình ảnh công khai trên Google Maps.`
+        : `Photo gallery displays ${imageGroups} public photo categories on Google Maps.`
+      : isVi
+        ? 'Thư viện hình ảnh còn mỏng — nên bổ sung ít nhất 5–10 ảnh dịch vụ thật.'
+        : 'Photo gallery looks thin — upload at least 5–10 authentic service photos.',
   };
 
   const rating = typeof place.rating === 'number' ? place.rating : 0;
-  const reviewCount = typeof place.userRatingCount === 'number' ? place.userRatingCount : 0;
+  const reviewCount = typeof place.reviews === 'number' ? place.reviews : 0;
   checks['rating'] = {
     passed: rating >= 4.0 && reviewCount > 0,
     detail:
@@ -438,66 +477,88 @@ async function evaluatePlace(place: PlaceData, lang: 'vi' | 'en'): Promise<{
           : 'No Google reviews yet.',
   };
 
-  const sixtyDaysAgo = Date.now() - 60 * 24 * 60 * 60 * 1000;
-  const recentReviewCount = (place.reviews || []).filter((r) => {
-    if (!r.publishTime) return false;
-    const t = Date.parse(r.publishTime);
-    return Number.isFinite(t) && t >= sixtyDaysAgo;
-  }).length;
+  const reviewsList = place.user_reviews?.most_relevant || [];
+  const recentCount = reviewsList.filter(isRecentReviewDate).length;
   checks['recent-reviews'] = {
-    passed: recentReviewCount > 0,
+    passed: recentCount > 0,
     detail:
-      recentReviewCount > 0
+      recentCount > 0
         ? isVi
-          ? `Có ${recentReviewCount} đánh giá mới trong 60 ngày gần đây.`
-          : `${recentReviewCount} recent review(s) posted in the last 60 days.`
+          ? `Có ${recentCount} đánh giá nổi bật mới trong khoảng 60 ngày gần đây.`
+          : `${recentCount} recent review(s) detected in the last ~60 days.`
         : isVi
-          ? 'Chưa thấy đánh giá mới trong 60 ngày qua — nên kích hoạt xin review đều đặn.'
-          : 'No recent reviews detected in the last 60 days — invite fresh honest feedback.',
+          ? 'Chưa thấy đánh giá mới gần đây — nên kích hoạt xin review thật đều đặn.'
+          : 'No recent reviews detected — invite fresh honest feedback consistently.',
   };
 
-  const hasAttributes =
-    hasAnyTrue(place.parkingOptions) ||
-    hasAnyTrue(place.paymentOptions) ||
-    hasAnyTrue(place.accessibilityOptions);
-  checks['attributes-complete'] = {
-    passed: hasAttributes,
-    detail: hasAttributes
+  const repliedCount = reviewsList.filter((r) => Boolean(r.response?.text)).length;
+  if (reviewsList.length > 0) {
+    checks['review-response'] = {
+      passed: repliedCount > 0,
+      detail:
+        repliedCount > 0
+          ? isVi
+            ? `Chủ tiệm đã phản hồi ${repliedCount}/${reviewsList.length} review nổi bật gần đây.`
+            : `Owner replied to ${repliedCount}/${reviewsList.length} recent top reviews.`
+          : isVi
+            ? 'Chưa thấy chủ tiệm phản hồi các review gần đây.'
+            : 'No owner replies detected on recent top reviews.',
+    };
+  }
+
+  const hasBookingLink = Boolean(place.booking_link || place.reserve_a_table || place.order_online);
+  checks['booking-link'] = {
+    passed: hasBookingLink,
+    detail: hasBookingLink
       ? isVi
-        ? 'Đã khai báo các thuộc tính tiện ích (thanh toán, bãi đỗ xe hoặc tiếp cận).'
-        : 'Profile attributes (payment, parking or accessibility) are configured.'
+        ? 'Đã gắn link đặt lịch / đặt món trực tiếp trên Google Maps.'
+        : 'Booking or ordering link is configured on Google Maps.'
       : isVi
-        ? 'Chưa thấy khai báo thuộc tính tiện ích (bãi đỗ xe, thẻ thanh toán, xe lăn...).'
-        : 'Key profile attributes (parking, payment methods, accessibility) appear incomplete.',
+        ? 'Chưa thấy nút đặt lịch / đặt hẹn trực tiếp trên hồ sơ.'
+        : 'No direct booking or ordering link found on the listing.',
+  };
+
+  const hasExtensions = Array.isArray(place.extensions) && place.extensions.length > 0;
+  checks['attributes-complete'] = {
+    passed: hasExtensions,
+    detail: hasExtensions
+      ? isVi
+        ? `Đã khai báo ${place.extensions!.length} nhóm thuộc tính tiện ích trên hồ sơ.`
+        : `${place.extensions!.length} attribute groups configured on the profile.`
+      : isVi
+        ? 'Chưa thấy khai báo thuộc tính tiện ích (bãi đỗ xe, thanh toán, tiếp cận...).'
+        : 'Profile attributes (parking, payment, accessibility) appear incomplete.',
   };
 
   const hasServiceOptions =
-    typeof place.dineIn === 'boolean' ||
-    typeof place.takeout === 'boolean' ||
-    typeof place.delivery === 'boolean' ||
-    typeof place.reservable === 'boolean' ||
-    meaningfulTypes.length >= 2;
+    Boolean(place.service_options && Object.keys(place.service_options).length > 0) ||
+    categories.length >= 2;
   checks['service-options'] = {
     passed: hasServiceOptions,
     detail: hasServiceOptions
       ? isVi
-        ? 'Đã khai báo hình thức phục vụ / đặt hẹn trên hồ sơ.'
-        : 'Service or booking options are present on the profile.'
+        ? 'Đã có thông tin phương thức phục vụ / dịch vụ trên hồ sơ.'
+        : 'Service options are present on the profile.'
       : isVi
-        ? 'Nên kiểm tra lại mục phương thức phục vụ / đặt lịch trong hồ sơ.'
-        : 'Verify service options and appointment settings inside your profile.',
+        ? 'Nên bổ sung rõ phương thức phục vụ (đặt hẹn, walk-in, mang đi...) trong hồ sơ.'
+        : 'Add clear service options (appointments, walk-ins, takeout) to your profile.',
   };
 
-  const isOperational = place.businessStatus === 'OPERATIONAL';
+  const isClaimed = place.unclaimed_listing !== true;
+  const isClosed = /permanently closed/i.test(place.open_state || '');
   checks['verified'] = {
-    passed: isOperational,
-    detail: isOperational
+    passed: isClaimed && !isClosed,
+    detail: !isClaimed
       ? isVi
-        ? 'Trạng thái hồ sơ đang hoạt động công khai (OPERATIONAL).'
-        : 'Listing is live and marked OPERATIONAL on Google Maps.'
-      : isVi
-        ? `Trạng thái hồ sơ hiện tại: ${place.businessStatus || 'Chưa rõ'} — cần kiểm tra ngay.`
-        : `Listing status is ${place.businessStatus || 'Unknown'} — please check immediately.`,
+        ? 'Cảnh báo: Hồ sơ này hiển thị CHƯA ĐƯỢC XÁC MINH quyền sở hữu (Unclaimed listing)!'
+        : 'Warning: This listing appears UNCLAIMED — verify ownership immediately!'
+      : isClosed
+        ? isVi
+          ? 'Cảnh báo: Hồ sơ đang bị gắn nhãn Đóng cửa vĩnh viễn.'
+          : 'Warning: Profile is marked Permanently Closed.'
+        : isVi
+          ? 'Hồ sơ đã được xác minh và đang hoạt động công khai.'
+          : 'Profile appears claimed and active on Google Maps.',
   };
 
   const values = Object.values(checks);
@@ -505,7 +566,7 @@ async function evaluatePlace(place: PlaceData, lang: 'vi' | 'en'): Promise<{
   const autoPassed = values.filter((v) => v.passed).length;
   const autoScore = autoTotal ? Math.round((autoPassed / autoTotal) * 100) : 0;
 
-  return { checks, autoPassed, autoTotal, autoScore };
+  return { checks, autoPassed, autoTotal, autoScore, photoCount };
 }
 
 async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionContext): Promise<Response> {
@@ -537,7 +598,7 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
     );
   }
 
-  if (!env.SHEET_WEBHOOK_URL || !env.SHEET_WEBHOOK_SECRET || !env.GOOGLE_PLACES_API_KEY) {
+  if (!env.SHEET_WEBHOOK_URL || !env.SHEET_WEBHOOK_SECRET || !env.SERPAPI_API_KEY) {
     return jsonResponse(
       {
         ok: false,
@@ -612,30 +673,15 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
   const mapsUrl = (sheetData.mapsUrl || '').trim();
   const shopName = (sheetData.shopName || '').trim();
 
-  // 2. Resolve live Google Business Profile via Google Places API (New)
-  let place: PlaceData | null = null;
-  let resolvedMapsUrl = mapsUrl;
-
-  if (sheetData.placeId) {
-    place = await fetchPlaceById(sheetData.placeId, env.GOOGLE_PLACES_API_KEY, lang);
-  }
-
-  if (!place && mapsUrl) {
-    resolvedMapsUrl = await resolveFinalMapsUrl(mapsUrl);
-    const hints = parseMapsUrlHints(resolvedMapsUrl);
-
-    if (hints.placeIdFromUrl) {
-      place = await fetchPlaceById(hints.placeIdFromUrl, env.GOOGLE_PLACES_API_KEY, lang);
-    }
-    if (!place) {
-      const textQuery = hints.queryFromUrl || shopName;
-      if (textQuery) {
-        place = await searchPlace(textQuery, env.GOOGLE_PLACES_API_KEY, lang, hints.lat, hints.lng);
-      }
-    }
-  } else if (!place && shopName) {
-    place = await searchPlace(shopName, env.GOOGLE_PLACES_API_KEY, lang);
-  }
+  // 2. Fetch live Google Maps listing via SerpApi
+  const { place, resolvedMapsUrl } = await fetchPlaceViaSerpApi(
+    {
+      placeId: sheetData.placeId,
+      mapsUrl,
+      shopName,
+    },
+    env.SERPAPI_API_KEY
+  );
 
   if (!place) {
     return jsonResponse(
@@ -650,19 +696,24 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
     );
   }
 
-  // 3. Evaluate public criteria
+  // 3. Evaluate live public criteria
   const evaluation = await evaluatePlace(place, lang);
+  const directMapsLink =
+    resolvedMapsUrl ||
+    (place.place_id
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.title || shopName)}&query_place_id=${encodeURIComponent(place.place_id)}`
+      : '');
 
   // 4. Write audit log back to Google Sheet in the background
   const logPayload = {
     action: 'log',
     secret: env.SHEET_WEBHOOK_SECRET,
     code,
-    placeId: place.id || sheetData.placeId || '',
-    resolvedName: place.displayName?.text || shopName,
+    placeId: place.place_id || sheetData.placeId || '',
+    resolvedName: place.title || shopName,
     rating: typeof place.rating === 'number' ? place.rating : '',
-    reviewCount: typeof place.userRatingCount === 'number' ? place.userRatingCount : 0,
-    photoCount: place.photos?.length || 0,
+    reviewCount: typeof place.reviews === 'number' ? place.reviews : 0,
+    photoCount: evaluation.photoCount,
     autoPassed: evaluation.autoPassed,
     autoTotal: evaluation.autoTotal,
     autoScore: evaluation.autoScore,
@@ -685,18 +736,18 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
   return jsonResponse({
     ok: true,
     code,
-    shopName: shopName || place.displayName?.text || '',
+    shopName: shopName || place.title || '',
     customerType: sheetData.customerType || '',
-    mapsUrl: place.googleMapsUri || resolvedMapsUrl,
+    mapsUrl: directMapsLink,
     customNote: sheetData.customNote || '',
     place: {
-      id: place.id || '',
-      name: place.displayName?.text || shopName,
-      address: place.formattedAddress || '',
+      id: place.place_id || '',
+      name: place.title || shopName,
+      address: place.address || '',
       rating: typeof place.rating === 'number' ? place.rating : null,
-      reviewCount: typeof place.userRatingCount === 'number' ? place.userRatingCount : 0,
-      photoCount: place.photos?.length || 0,
-      googleMapsUri: place.googleMapsUri || resolvedMapsUrl,
+      reviewCount: typeof place.reviews === 'number' ? place.reviews : 0,
+      photoCount: evaluation.photoCount,
+      googleMapsUri: directMapsLink,
     },
     checks: evaluation.checks,
     summary: {
@@ -705,8 +756,8 @@ async function handleGbpAudit(request: Request, env: Env, ctx: WorkerExecutionCo
       autoScore: evaluation.autoScore,
     },
     statusMessage: isVi
-      ? `Đã quét xong hồ sơ "${place.displayName?.text || shopName}" — Đạt ${evaluation.autoPassed}/${evaluation.autoTotal} tiêu chí công khai.`
-      : `Live scan complete for "${place.displayName?.text || shopName}" — Passed ${evaluation.autoPassed}/${evaluation.autoTotal} public checks.`,
+      ? `Đã quét xong hồ sơ "${place.title || shopName}" — Đạt ${evaluation.autoPassed}/${evaluation.autoTotal} tiêu chí công khai.`
+      : `Live scan complete for "${place.title || shopName}" — Passed ${evaluation.autoPassed}/${evaluation.autoTotal} public checks.`,
   });
 }
 
