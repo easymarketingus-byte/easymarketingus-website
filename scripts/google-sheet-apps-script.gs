@@ -206,6 +206,26 @@ function parseSavedIds(rawValue) {
     .filter(function (item) { return Boolean(item); });
 }
 
+function extractMapsUrl(sheet, rowIndex, fallbackText) {
+  try {
+    const cell = sheet.getRange(rowIndex, 4);
+    const rich = cell.getRichTextValue();
+    if (rich) {
+      const directLink = rich.getLinkUrl();
+      if (directLink) return String(directLink).trim();
+      const runs = rich.getRuns();
+      for (let i = 0; i < runs.length; i++) {
+        const runLink = runs[i].getLinkUrl();
+        if (runLink) return String(runLink).trim();
+      }
+    }
+    const formula = String(cell.getFormula() || '').trim();
+    const hyp = formula.match(/HYPERLINK\(\s*"([^"]+)"/i);
+    if (hyp && hyp[1]) return hyp[1].trim();
+  } catch (_) {}
+  return String(fallbackText || '').trim();
+}
+
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -257,7 +277,7 @@ function doPost(e) {
         code: code,
         shopName: String(matchedRow[1] || '').trim(),
         customerType: String(matchedRow[2] || '').trim(),
-        mapsUrl: String(matchedRow[3] || '').trim(),
+        mapsUrl: extractMapsUrl(sheet, rowIndex, matchedRow[3]),
         customNote: String(matchedRow[5] || '').trim(),
         placeId: String(matchedRow[6] || '').trim(),
         savedCheckedIds: parseSavedIds(matchedRow[12]),
