@@ -379,11 +379,11 @@ export const SITE_COPY = {
         'Nâng tầm thương hiệu Việt trên đất Mỹ. Marketing sáng tạo · Khách hàng thật · Kết quả đo lường được.',
       servicesTitle: 'Dịch Vụ',
       servicesLinks: [
-        { label: 'Social Media', href: '/#services' },
-        { label: 'SEO & Website', href: '/#services' },
-        { label: 'Paid Ads', href: '/#services' },
-        { label: 'Branding', href: '/#services' },
-        { label: 'Review Mgmt', href: '/#services' },
+        { label: 'Design & Print Shop', href: '/design-print/' },
+        { label: 'Window Decal (Freeship)', href: '/design-print/window-decal/' },
+        { label: 'Menu, Card, Flyer (Ready-Print)', href: '/design-print/ready-to-print/' },
+        { label: 'Social Media & Ads', href: '/#services' },
+        { label: 'SEO & Google Maps', href: '/kiem-tra-google-maps/' },
       ],
       companyTitle: 'Công Ty',
       companyLinks: [
@@ -785,11 +785,11 @@ export const SITE_COPY = {
         'Helping local beauty and dining brands thrive across America. Creative marketing · Real clients · Measurable growth.',
       servicesTitle: 'Services',
       servicesLinks: [
-        { label: 'Social Media', href: '/en/#services' },
-        { label: 'SEO & Website', href: '/en/#services' },
-        { label: 'Paid Ads', href: '/en/#services' },
-        { label: 'Branding', href: '/en/#services' },
-        { label: 'Review Mgmt', href: '/en/#services' },
+        { label: 'Design & Print Shop', href: '/en/design-print/' },
+        { label: 'Window Decals (Free Ship)', href: '/en/design-print/window-decal/' },
+        { label: 'Ready-to-Print Design', href: '/en/design-print/ready-to-print/' },
+        { label: 'Social Media & Ads', href: '/en/#services' },
+        { label: 'SEO & Google Maps', href: '/en/google-maps-audit/' },
       ],
       companyTitle: 'Company',
       companyLinks: [

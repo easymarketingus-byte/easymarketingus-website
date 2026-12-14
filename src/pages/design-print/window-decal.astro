@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DesignPrintPage from '../../components/DesignPrintPage.astro';
+import { DESIGN_PRINT_DATA, buildDesignPrintSchema } from '../../data/designPrint';
+
+const copy = DESIGN_PRINT_DATA.vi;
+const schemaJson = buildDesignPrintSchema('vi', 'window-decal');
+---
+
+<BaseLayout
+  title={copy.decalMetaTitle}
+  description={copy.decalMetaDesc}
+  lang="vi"
+  altHref="/en/design-print/window-decal/"
+  isSubpage={true}
+  bodyClass="dp-cinema"
+  ogImage="/assets/design-print/window-decal-gold-storefront.webp"
+  schemaJson={schemaJson}
+>
+  <DesignPrintPage lang="vi" mode="window-decal" />
+</BaseLayout>

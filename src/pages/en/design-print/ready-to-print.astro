@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import DesignPrintPage from '../../../components/DesignPrintPage.astro';
+import { DESIGN_PRINT_DATA, buildDesignPrintSchema } from '../../../data/designPrint';
+
+const copy = DESIGN_PRINT_DATA.en;
+const schemaJson = buildDesignPrintSchema('en', 'ready-to-print');
+---
+
+<BaseLayout
+  title={copy.printMetaTitle}
+  description={copy.printMetaDesc}
+  lang="en"
+  altHref="/design-print/ready-to-print/"
+  isSubpage={true}
+  bodyClass="dp-cinema"
+  ogImage="/assets/design-print/print-menu-collection.webp"
+  schemaJson={schemaJson}
+>
+  <DesignPrintPage lang="en" mode="ready-to-print" />
+</BaseLayout>

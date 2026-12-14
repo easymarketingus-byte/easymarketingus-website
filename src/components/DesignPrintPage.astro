@@ -1,0 +1,1186 @@
+---
+import { CONTACT, type Lang } from '../data/site';
+import { DESIGN_PRINT_DATA, type ShopProduct } from '../data/designPrint';
+
+interface Props {
+  lang: Lang;
+  mode: 'hub' | 'window-decal' | 'ready-to-print';
+}
+
+const { lang, mode } = Astro.props;
+const copy = DESIGN_PRINT_DATA[lang];
+const homeHref = lang === 'vi' ? '/' : '/en/';
+const shopHref = lang === 'vi' ? '/design-print/' : '/en/design-print/';
+const decalHref = lang === 'vi' ? '/design-print/window-decal/' : '/en/design-print/window-decal/';
+const printHref = lang === 'vi' ? '/design-print/ready-to-print/' : '/en/design-print/ready-to-print/';
+
+const decalProducts = copy.products.filter((p) => p.category === 'window-decal');
+const printProducts = copy.products.filter((p) => p.category === 'ready-to-print');
+
+const activeProducts: ShopProduct[] =
+  mode === 'window-decal'
+    ? decalProducts
+    : mode === 'ready-to-print'
+      ? printProducts
+      : copy.products;
+
+const activeFilters =
+  mode === 'window-decal'
+    ? copy.decalFilters
+    : mode === 'ready-to-print'
+      ? copy.printFilters
+      : [
+          { key: 'all', label: lang === 'vi' ? 'Tất cả sản phẩm' : 'All Designs' },
+          { key: 'cat:window-decal', label: lang === 'vi' ? 'Window Decal (Freeship)' : 'Window Decals (Free Ship)' },
+          { key: 'cat:ready-to-print', label: lang === 'vi' ? 'Ready-to-Print Files' : 'Ready-to-Print Files' },
+          { key: 'menu', label: lang === 'vi' ? 'Menu & Bảng Giá' : 'Menus & Price Lists' },
+          { key: 'card', label: 'Business Card' },
+          { key: 'flyer', label: 'Flyer & Brochure' },
+          { key: 'gift-loyalty', label: 'Gift & Loyalty Card' },
+        ];
+
+const activeFaqs =
+  mode === 'window-decal'
+    ? copy.decalFaqs
+    : mode === 'ready-to-print'
+      ? copy.printFaqs
+      : copy.hubFaqs;
+
+const activeProcessSteps =
+  mode === 'ready-to-print' ? copy.process.printSteps : copy.process.decalSteps;
+
+interface HeroSlide {
+  photo: string;
+  thumb: string;
+  thumbAlt: string;
+  photoPos: string;
+  titleLines: string[];
+  isTwoLine?: boolean;
+  captionTitle: string;
+  captionDesc: string;
+}
+
+const slidesByMode: Record<'hub' | 'window-decal' | 'ready-to-print', HeroSlide[]> = {
+  hub:
+    lang === 'vi'
+      ? [
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-oakgrove.webp',
+            thumbAlt: 'Window Decal Mặt Tiền',
+            photoPos: 'center 58%',
+            titleLines: ['DESIGN & PRINT'],
+            captionTitle: 'Window Decal · Freeship Mỹ',
+            captionDesc: 'In UV bền màu 3–5 năm, mockup lên đúng ảnh kính tiệm & miễn phí ship toàn 50 tiểu bang',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/design-bcard-american.webp',
+            thumbAlt: 'Business Card & Menu',
+            photoPos: 'center 52%',
+            titleLines: ['READY TO PRINT'],
+            captionTitle: 'Business Card, Menu & Flyer',
+            captionDesc: 'Thiết kế 1-1 theo tư duy bán hàng, giao file chuẩn CMYK 300DPI in ở mọi xưởng Mỹ',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/design-gift-signature.webp',
+            thumbAlt: 'Gift Card & Voucher',
+            photoPos: 'center 50%',
+            titleLines: ['ELEVATE YOUR SHOP'],
+            captionTitle: 'Gift Card, Voucher & Brand Kit',
+            captionDesc: 'Thẻ quà tặng, voucher gắn QR, menu & bộ nhận diện đồng bộ từ online đến tại quầy',
+          },
+        ]
+      : [
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-oakgrove.webp',
+            thumbAlt: 'Storefront Window Decals',
+            photoPos: 'center 58%',
+            titleLines: ['DESIGN & PRINT'],
+            captionTitle: 'Window Decals · Free Ship',
+            captionDesc: 'Commercial UV vinyl built for 3–5 years, real glass mockup & Free U.S. Shipping',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/design-bcard-american.webp',
+            thumbAlt: 'Business Card Design',
+            photoPos: 'center 52%',
+            titleLines: ['READY TO PRINT'],
+            captionTitle: 'Cards, Menus & Flyers',
+            captionDesc: 'Bespoke layouts delivered as CMYK 300DPI press-ready PDFs for any U.S. printer',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/design-gift-signature.webp',
+            thumbAlt: 'Gift & Voucher Cards',
+            photoPos: 'center 50%',
+            titleLines: ['ELEVATE YOUR SHOP'],
+            captionTitle: 'Gift Cards, Vouchers & Kits',
+            captionDesc: 'Holiday gift certificates, QR promo vouchers & cohesive print kits crafted 1-on-1',
+          },
+        ],
+  'window-decal':
+    lang === 'vi'
+      ? [
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-oakgrove.webp',
+            thumbAlt: 'Window Decal Nail & Spa',
+            photoPos: 'center 58%',
+            titleLines: ['WINDOW DECAL'],
+            captionTitle: 'Full Mặt Tiền · Freeship Mỹ',
+            captionDesc: 'Biến cửa kính trống thành bảng quảng cáo hút khách walk-in 24/7 — Freeship 50 bang',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-pho.webp',
+            thumbAlt: 'Window Decal Nhà Hàng',
+            photoPos: 'center 50%',
+            titleLines: ['UV PRINT CRAFT'],
+            captionTitle: 'Đa Ngành Nghề · Đúng Kính Tiệm',
+            captionDesc: 'Thiết kế riêng cho tiệm Nail, Spa, Head Spa & Nhà hàng — duyệt mockup thật trước khi in',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-ttnails.webp',
+            thumbAlt: 'Perforated & Die-Cut Vinyl',
+            photoPos: 'center 52%',
+            titleLines: ['PREMIUM VINYL'],
+            captionTitle: '2 Chất Liệu Chuẩn Mỹ',
+            captionDesc: 'Perforated nhìn 1 chiều chống nắng chói & Die-Cut cắt chữ logo sắc nét thoáng kính',
+          },
+        ]
+      : [
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-oakgrove.webp',
+            thumbAlt: 'Nail & Spa Storefront',
+            photoPos: 'center 58%',
+            titleLines: ['WINDOW DECAL'],
+            captionTitle: 'Full Storefront · Free Ship',
+            captionDesc: 'Turn blank plaza windows into a 24/7 walk-in magnet with Free Shipping to all 50 states',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-pho.webp',
+            thumbAlt: 'Restaurant Storefront Decal',
+            photoPos: 'center 50%',
+            titleLines: ['UV PRINT CRAFT'],
+            captionTitle: 'Salons, Spas & Restaurants',
+            captionDesc: 'Custom sized to every pane with realistic storefront photo approval before printing',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/wd-storefront-ttnails.webp',
+            thumbAlt: 'Commercial Vinyl Film',
+            photoPos: 'center 52%',
+            titleLines: ['PREMIUM VINYL'],
+            captionTitle: '2 Commercial Vinyl Stocks',
+            captionDesc: 'Perforated one-way vision film & precision Die-Cut lettering for crystal-clear doors',
+          },
+        ],
+  'ready-to-print':
+    lang === 'vi'
+      ? [
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/design-bcard-american.webp',
+            thumbAlt: 'Business Card & Appointment Card',
+            photoPos: 'center 52%',
+            titleLines: ['READY TO PRINT'],
+            captionTitle: 'Business Card & Appointment Card',
+            captionDesc: 'Thiết kế 2 mặt sắc nét gắn QR booking — giao file PDF CMYK 300DPI chuẩn mọi xưởng Mỹ',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/design-gift-signature.webp',
+            thumbAlt: 'Gift Card & Voucher',
+            photoPos: 'center 50%',
+            titleLines: ['GIFTS & VOUCHERS'],
+            captionTitle: 'Gift Card, Voucher & Loyalty Card',
+            captionDesc: 'Thẻ quà tặng mùa lễ, voucher giảm giá gắn QR & thẻ tích điểm giữ khách quay lại liên tục',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/design-voucher-vip.webp',
+            thumbAlt: 'Menu, Flyer & Brand Kit',
+            photoPos: 'center 58%',
+            titleLines: ['COMPLETE PRINT KIT'],
+            captionTitle: 'Menu, Flyer & Trọn Bộ Đồng Bộ',
+            captionDesc: 'Menu, Card, Flyer, Banner & Poster chung 1 ngôn ngữ — toàn quyền sở hữu file in lại',
+          },
+        ]
+      : [
+          {
+            photo: '/assets/design-print/hero-wide-print.webp?v=3',
+            thumb: '/assets/design-print/design-bcard-american.webp',
+            thumbAlt: 'Business & Appointment Cards',
+            photoPos: 'center 52%',
+            titleLines: ['READY TO PRINT'],
+            captionTitle: 'Business & Appointment Cards',
+            captionDesc: 'Double-sided QR cards delivered as CMYK 300DPI PDFs formatted for U.S. print shops',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-brand.webp?v=3',
+            thumb: '/assets/design-print/design-gift-signature.webp',
+            thumbAlt: 'Gift & Voucher Cards',
+            photoPos: 'center 50%',
+            titleLines: ['GIFTS & VOUCHERS'],
+            captionTitle: 'Gift Cards, Vouchers & Loyalty',
+            captionDesc: 'Holiday gift certificates, QR promo vouchers & stamp cards engineered for repeat visits',
+          },
+          {
+            photo: '/assets/design-print/hero-wide-storefront.webp?v=3',
+            thumb: '/assets/design-print/design-voucher-vip.webp',
+            thumbAlt: 'Complete Print Kit',
+            photoPos: 'center 58%',
+            titleLines: ['COMPLETE PRINT KIT'],
+            captionTitle: 'Menus, Flyers & Brand Kits',
+            captionDesc: 'Menus, Cards, Flyers, Banners & Posters in one signature look — reprint anytime at cost',
+          },
+        ],
+};
+
+const slides = slidesByMode[mode];
+
+const ui =
+  lang === 'vi'
+    ? {
+        barCollectionLabel: 'Danh mục',
+        barCollectionVal:
+          mode === 'window-decal'
+            ? 'Window Decal'
+            : mode === 'ready-to-print'
+              ? 'Ready-to-Print'
+              : 'Design & Print',
+        barCollectionSub:
+          mode === 'window-decal'
+            ? 'In UV & Freeship Mỹ'
+            : mode === 'ready-to-print'
+              ? 'Giao file chuẩn in'
+              : 'Chọn dòng sản phẩm',
+        barProductLabel: 'Loại mẫu',
+        barProductSub: 'Lọc theo sản phẩm',
+        barIndustryLabel: 'Ngành tiệm',
+        barIndustryDefault: 'Tiệm Nail & Spa',
+        barIndustrySub: 'Tùy chỉnh phong cách',
+        barDeliveryLabel: 'Hình thức',
+        barDeliveryVal:
+          mode === 'window-decal'
+            ? 'Freeship 50 Bang'
+            : mode === 'ready-to-print'
+              ? 'File CMYK 300DPI'
+              : 'Ship & File In',
+        barDeliverySub:
+          mode === 'window-decal'
+            ? 'In hoàn chỉnh giao tận nơi'
+            : mode === 'ready-to-print'
+              ? 'Sẵn sàng in mọi xưởng Mỹ'
+              : 'Minh bạch từng dòng',
+        industries: ['Tiệm Nail & Spa', 'Nhà Hàng & Cafe', 'Beauty & Hair Salon', 'Local Business Mỹ'],
+        gridHeading:
+          mode === 'window-decal'
+            ? 'Mẫu Window Decal Nổi Bật'
+            : mode === 'ready-to-print'
+              ? 'Danh Mục Thiết Kế Ready-to-Print'
+              : 'Bộ Sưu Tập Design & Print Nổi Bật',
+        seeAll: mode === 'hub' ? 'Window Decal' : 'Xem tất cả Shop',
+        seeAllHref: mode === 'hub' ? decalHref : shopHref,
+        detailStudio: 'Thiết kế 1-1 bởi',
+        detailAbout: 'Chi tiết mẫu',
+        detailDeliveryLabel: 'Hình thức bàn giao',
+        detailTurnaroundLabel: 'Thời gian dự kiến',
+        detailIndustryLabel: 'Phù hợp cho',
+        detailOrderBtn: 'Nhắn Messenger Đặt Hàng',
+        detailOrderedText: 'Đang mở Messenger ✓',
+        detailCallBtn: 'Gọi Tư Vấn',
+        detailReviewsText: '(500+ chủ tiệm tại Mỹ tin dùng)',
+        detailSpecsHeading: 'Tiêu chuẩn chất lượng đi kèm',
+        detailSimilarHeading: 'Mẫu Thiết Kế Tương Tự',
+        backToShop: 'Quay lại Shop',
+        decalAmenities: [
+          'Freeship 50 Tiểu Bang',
+          'Mực UV Bền 3–5 Năm',
+          'Mockup Lên Kính Thật',
+          'Keo Thoát Khí Tự Dán',
+          'Cắt Chuẩn Từng Ô Kính',
+          'Hỗ Trợ Tiếng Việt 1-1',
+        ],
+        printAmenities: [
+          'Hệ Màu CMYK Chuẩn In',
+          'Độ Phân Giải 300 DPI',
+          'Bleed 0.125" Chuẩn Mỹ',
+          'File PDF + PNG Social',
+          'Tích Hợp QR Code Nét',
+          'Chỉnh Sửa Đến Khi Duyệt',
+        ],
+      }
+    : {
+        barCollectionLabel: 'Collection',
+        barCollectionVal:
+          mode === 'window-decal'
+            ? 'Window Decals'
+            : mode === 'ready-to-print'
+              ? 'Ready-to-Print'
+              : 'Design & Print',
+        barCollectionSub:
+          mode === 'window-decal'
+            ? 'UV Printed · Free Ship'
+            : mode === 'ready-to-print'
+              ? 'Press-Ready Files Only'
+              : 'Choose a collection',
+        barProductLabel: 'Product Type',
+        barProductSub: 'Filter catalog below',
+        barIndustryLabel: 'Business Type',
+        barIndustryDefault: 'Nail Salon & Spa',
+        barIndustrySub: 'Tailor styling',
+        barDeliveryLabel: 'Fulfillment',
+        barDeliveryVal:
+          mode === 'window-decal'
+            ? 'Free US Shipping'
+            : mode === 'ready-to-print'
+              ? 'CMYK 300DPI Files'
+              : 'Ship & Digital',
+        barDeliverySub:
+          mode === 'window-decal'
+            ? 'Printed & shipped nationwide'
+            : mode === 'ready-to-print'
+              ? 'Print at any U.S. vendor'
+              : 'Clear per product line',
+        industries: ['Nail Salon & Spa', 'Restaurant & Cafe', 'Beauty & Hair Studio', 'U.S. Local Business'],
+        gridHeading:
+          mode === 'window-decal'
+            ? 'Featured Storefront Window Decals'
+            : mode === 'ready-to-print'
+              ? 'Featured Ready-to-Print Designs'
+              : 'Recommended Design & Print Collection',
+        seeAll: mode === 'hub' ? 'Window Decals' : 'View Full Shop',
+        seeAllHref: mode === 'hub' ? decalHref : shopHref,
+        detailStudio: 'Custom crafted by',
+        detailAbout: 'About',
+        detailDeliveryLabel: 'Fulfillment & Delivery',
+        detailTurnaroundLabel: 'Estimated Turnaround',
+        detailIndustryLabel: 'Tailored For',
+        detailOrderBtn: 'Order on Messenger',
+        detailOrderedText: 'Opening Messenger ✓',
+        detailCallBtn: 'Call Us',
+        detailReviewsText: '(Trusted by 500+ U.S. owners)',
+        detailSpecsHeading: 'Included Quality Standards',
+        detailSimilarHeading: 'Similar Designs You May Like',
+        backToShop: 'Back to Shop',
+        decalAmenities: [
+          'Free 50-State Shipping',
+          '3–5 Yr Outdoor UV Ink',
+          'Real Storefront Mockup',
+          'Bubble-Free DIY Film',
+          'Exact Glass Sizing',
+          '1-on-1 Bilingual Support',
+        ],
+        printAmenities: [
+          'Press-Calibrated CMYK',
+          'Crisp 300 DPI Output',
+          '0.125" U.S. Print Bleed',
+          'PDF + High-Res PNG',
+          'Vector QR Code Included',
+          'Revisions Until Approved',
+        ],
+      };
+
+const decalGallery = [
+  '/assets/design-print/wd-storefront-oakgrove.webp',
+  '/assets/design-print/wd-storefront-ttnails.webp',
+  '/assets/design-print/wd-storefront-pho.webp',
+  '/assets/design-print/wd-storefront-garden.webp',
+];
+const printGallery = [
+  '/assets/design-print/design-bcard-american.webp',
+  '/assets/design-print/design-bcard-bellagio.webp',
+  '/assets/design-print/design-gift-signature.webp',
+  '/assets/design-print/design-voucher-vip.webp',
+];
+---
+
+<div
+  class="dp-cinema-wrap"
+  data-dp-root
+  data-dp-mode={mode}
+  data-dp-lang={lang}
+  data-dp-messenger={CONTACT.messengerUrl}
+>
+  <!-- TACTILE CUSTOM CURSOR (Desktop fine-pointer only) -->
+  <div class="dpc-cursor" data-dpc-cursor aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════════════════
+       1. FULL-BLEED CINEMATIC 3-SLIDE HERO
+       ═══════════════════════════════════════ -->
+  <section class="dpc-hero" data-dpc-hero aria-label={copy.breadcrumbs.shop}>
+    <!-- Stacked full-bleed slides -->
+    <div class="dpc-slides" data-dpc-slides>
+      {slides.map((slide, idx) => (
+        <div
+          class={`dpc-slide ${idx === 0 ? 'is-current' : ''}`}
+          data-dpc-slide={String(idx)}
+        >
+          <div
+            class="dpc-slide-photo"
+            style={`background-image:url('${slide.photo}');background-position:${slide.photoPos}`}
+          ></div>
+          <div class="dpc-slide-tint"></div>
+          <div class={`dpc-slide-title ${slide.isTwoLine ? 'dpc-slide-title--two' : ''}`}>
+            {slide.titleLines.map((line) => (
+              <div class="dpc-title-row">
+                {line.split(' ').map((word) => (
+                  <span class="dpc-word-mask">
+                    <span class="dpc-word">{word}</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+
+    <!-- Soft Misty Right-to-Left Wipe Band -->
+    <div class="dpc-mist-band" data-dpc-mist aria-hidden="true"></div>
+
+    <!-- Volumetric Drifting Clouds (Screen-blended, zero rectangular edges) -->
+    <div class="dpc-clouds-top" data-dpc-clouds-top aria-hidden="true">
+      <div class="dpc-cloud-img dpc-cloud-img--top"></div>
+    </div>
+
+    <div class="dpc-clouds-bottom" data-dpc-clouds-bottom aria-hidden="true">
+      <div class="dpc-cloud-img dpc-cloud-img--back"></div>
+      <div class="dpc-cloud-img dpc-cloud-img--front"></div>
+    </div>
+
+    <!-- Bottom Seamless Peach Fade -->
+    <div class="dpc-hero-fade" aria-hidden="true"></div>
+
+    <!-- Right Rail: 3 Round Thumbnails on Concentric Thin Rings + Editorial Caption -->
+    <div class="dpc-rail" data-dpc-rail>
+      <div class="dpc-ring dpc-ring--inner" data-dpc-ring-inner aria-hidden="true"></div>
+      <div class="dpc-ring dpc-ring--outer" data-dpc-ring-outer aria-hidden="true"></div>
+
+      <div class="dpc-connector" data-dpc-connector aria-hidden="true"></div>
+
+      <div class="dpc-caption" data-dpc-caption>
+        <span class="dpc-caption-bar" aria-hidden="true"></span>
+        <div class="dpc-caption-inner">
+          <h2 class="dpc-caption-title" data-dpc-cap-title>{slides[0].captionTitle}</h2>
+          <p class="dpc-caption-desc" data-dpc-cap-desc>{slides[0].captionDesc}</p>
+        </div>
+      </div>
+
+      <!-- 3 Thumbnails ordered Top (slide 2), Middle (slide 1), Bottom (slide 0) matching reference -->
+      <button
+        type="button"
+        class="dpc-thumb"
+        data-dpc-thumb="2"
+        aria-label={slides[2].thumbAlt}
+      >
+        <img src={slides[2].thumb} alt={slides[2].thumbAlt} width="240" height="240" />
+      </button>
+      <button
+        type="button"
+        class="dpc-thumb"
+        data-dpc-thumb="1"
+        aria-label={slides[1].thumbAlt}
+      >
+        <img src={slides[1].thumb} alt={slides[1].thumbAlt} width="240" height="240" />
+      </button>
+      <button
+        type="button"
+        class="dpc-thumb is-active"
+        data-dpc-thumb="0"
+        aria-label={slides[0].thumbAlt}
+      >
+        <img src={slides[0].thumb} alt={slides[0].thumbAlt} width="240" height="240" />
+      </button>
+    </div>
+
+    <!-- Floating White Shop Command Bar (with working Popovers!) -->
+    <div class="dpc-search-wrap" data-dpc-search-wrap>
+      <div class="dpc-search" role="region" aria-label={lang === 'vi' ? 'Bộ lọc sản phẩm nhanh' : 'Quick shop finder'}>
+        <!-- Field 1: Collection Switcher -->
+        <button type="button" class="dpc-field dpc-field--wide" data-dpc-field="collection">
+          <span class="dpc-field-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+              <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+          </span>
+          <span class="dpc-field-copy">
+            <strong>{ui.barCollectionVal}</strong>
+            <small>{ui.barCollectionSub}</small>
+          </span>
+        </button>
+
+        <!-- Field 2: Product Filter (starts raised like Check in) -->
+        <button type="button" class="dpc-field is-raised" data-dpc-field="product">
+          <span class="dpc-field-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+          </span>
+          <span class="dpc-field-copy">
+            <strong>{ui.barProductLabel}</strong>
+            <small data-dpc-selected-filter>{activeFilters[0]?.label || ui.barProductSub}</small>
+          </span>
+        </button>
+
+        <!-- Field 3: Business Industry -->
+        <button type="button" class="dpc-field" data-dpc-field="industry">
+          <span class="dpc-field-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+          </span>
+          <span class="dpc-field-copy">
+            <strong>{ui.barIndustryLabel}</strong>
+            <small data-dpc-selected-industry>{ui.barIndustryDefault}</small>
+          </span>
+        </button>
+
+        <!-- Field 4: Fulfillment Info -->
+        <button type="button" class="dpc-field" data-dpc-field="delivery">
+          <span class="dpc-field-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </span>
+          <span class="dpc-field-copy">
+            <strong>{ui.barDeliveryVal}</strong>
+            <small>{ui.barDeliverySub}</small>
+          </span>
+        </button>
+
+        <!-- Black Send Action Square -->
+        <button
+          type="button"
+          class="dpc-send-btn"
+          data-dpc-scroll-catalog
+          aria-label={lang === 'vi' ? 'Xem sản phẩm ngay' : 'Explore designs'}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Popover 1: Collection -->
+      <div class="dpc-popover" data-dpc-popover="collection" hidden>
+        <p class="dpc-pop-title">{lang === 'vi' ? 'Chọn bộ sưu tập' : 'Switch collection'}</p>
+        <div class="dpc-pop-links">
+          <a href={shopHref} class={`dpc-pop-card ${mode === 'hub' ? 'is-active' : ''}`}>
+            <strong>{copy.switcher.all}</strong>
+            <small>{lang === 'vi' ? 'Xem cả Window Decal & Ready-to-Print' : 'Browse both Window Decals & Print Files'}</small>
+          </a>
+          <a href={decalHref} class={`dpc-pop-card ${mode === 'window-decal' ? 'is-active' : ''}`}>
+            <strong>{copy.navDropdown.decalTitle} <span class="dpc-pop-tag dpc-pop-tag--free">{copy.navDropdown.decalBadge}</span></strong>
+            <small>{copy.navDropdown.decalDesc}</small>
+          </a>
+          <a href={printHref} class={`dpc-pop-card ${mode === 'ready-to-print' ? 'is-active' : ''}`}>
+            <strong>{copy.navDropdown.printTitle} <span class="dpc-pop-tag dpc-pop-tag--print">{copy.navDropdown.printBadge}</span></strong>
+            <small>{copy.navDropdown.printDesc}</small>
+          </a>
+        </div>
+      </div>
+
+      <!-- Popover 2: Product Type Filter -->
+      <div class="dpc-popover" data-dpc-popover="product" hidden>
+        <p class="dpc-pop-title">{lang === 'vi' ? 'Lọc nhanh theo loại sản phẩm' : 'Filter by product type'}</p>
+        <div class="dpc-pop-pills">
+          {activeFilters.map((f, idx) => (
+            <button
+              type="button"
+              class={`dpc-pop-pill ${idx === 0 ? 'active' : ''}`}
+              data-dpc-filter-trigger={f.key}
+              data-dpc-filter-label={f.label}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Popover 3: Business Industry -->
+      <div class="dpc-popover" data-dpc-popover="industry" hidden>
+        <p class="dpc-pop-title">{lang === 'vi' ? 'Ngành nghề của tiệm bạn' : 'Your business industry'}</p>
+        <div class="dpc-pop-pills">
+          {ui.industries.map((ind, idx) => (
+            <button
+              type="button"
+              class={`dpc-pop-pill ${idx === 0 ? 'active' : ''}`}
+              data-dpc-industry-opt={ind}
+            >
+              {ind}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <!-- Popover 4: Fulfillment Details -->
+      <div class="dpc-popover" data-dpc-popover="delivery" hidden>
+        <p class="dpc-pop-title">{lang === 'vi' ? 'Minh bạch hình thức bàn giao' : 'Transparent fulfillment'}</p>
+        <div class="dpc-pop-info">
+          <div class="dpc-pop-info-row">
+            <span class="dpc-pop-tag dpc-pop-tag--free">{copy.navDropdown.decalBadge}</span>
+            <p>{lang === 'vi' ? 'Window Decal được in UV hoàn chỉnh trên vinyl cao cấp và miễn phí giao hàng tận cửa 50 tiểu bang Mỹ.' : 'Window Decals are UV printed on commercial vinyl and shipped FREE across all 50 U.S. states.'}</p>
+          </div>
+          <div class="dpc-pop-info-row">
+            <span class="dpc-pop-tag dpc-pop-tag--print">{copy.navDropdown.printBadge}</span>
+            <p>{lang === 'vi' ? 'Menu, Business Card, Flyer, Banner, Gift Card giao trọn bộ file Ready-to-Print (CMYK 300DPI, bleed 0.125") để bạn tự do in mọi xưởng.' : 'Menus, Cards, Flyers, Banners & Gift Cards are delivered as press-ready CMYK 300DPI PDF files for any U.S. printer.'}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="application/json" id="dpcSlidesPayload" set:html={JSON.stringify(slides)} />
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       2. EDITORIAL PORTRAIT CARD SHOWCASE
+       (Pulled up smoothly into hero peach fade!)
+       ═══════════════════════════════════════ -->
+  <section class="dpc-catalog" id="dpc-catalog">
+    <div class="dpc-container">
+      <div class="dpc-catalog-head">
+        <div>
+          <h1 class="dpc-serif-heading">{ui.gridHeading}</h1>
+          <p class="dpc-catalog-sub">
+            {mode === 'window-decal'
+              ? copy.decalSectionHead.desc
+              : mode === 'ready-to-print'
+                ? copy.printSectionHead.desc
+                : copy.hubCollections.sectionDesc}
+          </p>
+        </div>
+        <div class="dpc-catalog-head-actions">
+          <a href={decalHref} class={`dpc-see-all ${mode === 'window-decal' ? 'is-solid' : ''}`}>
+            Window Decal
+          </a>
+          <a href={printHref} class={`dpc-see-all ${mode === 'ready-to-print' ? 'is-solid' : ''}`}>
+            Ready-to-Print
+          </a>
+        </div>
+      </div>
+
+      <!-- Ready-to-Print Clear Digital Notice -->
+      {mode === 'ready-to-print' && (
+        <div class="dpc-notice-banner" role="note">
+          <span class="dpc-notice-badge">READY-TO-PRINT FILES</span>
+          <p>
+            <strong>{copy.printHero.noticeTitle}</strong> {copy.printHero.noticeDesc}
+          </p>
+        </div>
+      )}
+
+      <!-- Quick Filter Pills -->
+      <div class="dpc-filter-strip" data-dpc-filter-strip>
+        {activeFilters.map((f, idx) => (
+          <button
+            type="button"
+            class={`dpc-filter-chip ${idx === 0 ? 'active' : ''}`}
+            data-dpc-filter={f.key}
+            data-dpc-filter-label={f.label}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
+      <!-- Portrait Editorial Photo Cards Grid (auto-rotating gallery per card!) -->
+      <div
+        class={`dpc-cards-grid ${activeProducts.length === 3 ? 'dpc-cards-grid--3' : ''}`}
+        data-dpc-cards-grid
+      >
+        {activeProducts.map((product, idx) => (
+          <article
+            class="dpc-card"
+            data-dpc-card
+            data-product-id={product.id}
+            data-category={product.category}
+            data-filter-key={product.filterKey}
+            data-gallery={JSON.stringify(product.gallery)}
+            style={`--col-delay:${(idx % 4) * 85}ms`}
+          >
+            <div class="dpc-card-media">
+              <img
+                src={product.image}
+                alt={product.name}
+                loading={idx < 4 ? 'eager' : 'lazy'}
+                class="dpc-card-img is-active"
+                data-dpc-card-img
+              />
+              <img
+                src={product.gallery[1] || product.image}
+                alt=""
+                aria-hidden="true"
+                loading="lazy"
+                class="dpc-card-img dpc-card-img--back"
+                data-dpc-card-img-alt
+              />
+              <div class="dpc-card-grad"></div>
+
+              <span
+                class={`dpc-card-pill ${product.deliveryType === 'freeship' ? 'dpc-card-pill--free' : 'dpc-card-pill--print'}`}
+              >
+                <span class="dpc-pill-dot"></span>
+                {product.deliveryTag}
+              </span>
+
+              <button
+                type="button"
+                class="dpc-heart-btn"
+                data-dpc-heart
+                aria-label={lang === 'vi' ? 'Lưu mẫu yêu thích' : 'Save favorite'}
+                aria-pressed="false"
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                </svg>
+              </button>
+
+              <div class="dpc-card-overlay">
+                <h3 class="dpc-card-name">{product.name}</h3>
+                <p class="dpc-card-area">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                  </svg>
+                  <span>{product.kicker}</span>
+                </p>
+                <div class="dpc-card-footer-row">
+                  <div class="dpc-card-rating">
+                    <span class="dpc-stars" aria-hidden="true">★★★★★</span>
+                    <span class="dpc-score">4,9</span>
+                  </div>
+                  {product.gallery.length > 1 && (
+                    <span class="dpc-gallery-count">
+                      {product.gallery.length} {lang === 'vi' ? 'mẫu →' : 'styles →'}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       3. VALUE SECTIONS PER MODE
+       ═══════════════════════════════════════ -->
+  {mode === 'hub' && (
+    <section class="dpc-band">
+      <div class="dpc-container">
+        <div class="dpc-band-head">
+          <span class="dpc-kicker">{copy.hubCollections.sectionLabel}</span>
+          <h2 class="dpc-serif-heading">{copy.hubCollections.sectionTitle}</h2>
+          <p class="dpc-catalog-sub">{copy.hubCollections.sectionDesc}</p>
+        </div>
+
+        <div class="dp-split-grid">
+          <article class="dp-split-card dp-split-card--decal">
+            <div class="dp-split-media">
+              <img src={copy.hubCollections.decalCard.image} alt={copy.hubCollections.decalCard.title} loading="lazy" />
+              <span class="dp-badge dp-badge--free">{copy.hubCollections.decalCard.badge}</span>
+            </div>
+            <div class="dp-split-body">
+              <h3>{copy.hubCollections.decalCard.title}</h3>
+              <p>{copy.hubCollections.decalCard.desc}</p>
+              <ul class="dp-check-list">
+                {copy.hubCollections.decalCard.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              <div class="dp-split-actions">
+                <a href={decalHref} class="btn btn--primary">{copy.hubCollections.decalCard.cta}</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="dp-split-card dp-split-card--print">
+            <div class="dp-split-media">
+              <img src={copy.hubCollections.printCard.image} alt={copy.hubCollections.printCard.title} loading="lazy" />
+              <span class="dp-badge dp-badge--print">{copy.hubCollections.printCard.badge}</span>
+            </div>
+            <div class="dp-split-body">
+              <h3>{copy.hubCollections.printCard.title}</h3>
+              <p>{copy.hubCollections.printCard.desc}</p>
+              <ul class="dp-check-list">
+                {copy.hubCollections.printCard.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              <div class="dp-split-actions">
+                <a href={printHref} class="btn btn--outline">{copy.hubCollections.printCard.cta}</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {mode === 'window-decal' && (
+    <section class="dpc-band" id="decal-materials">
+      <div class="dpc-container">
+        <div class="dpc-band-head">
+          <span class="dpc-kicker">{copy.decalMaterialsHead.label}</span>
+          <h2 class="dpc-serif-heading">{copy.decalMaterialsHead.title}</h2>
+          <p class="dpc-catalog-sub">{copy.decalMaterialsHead.desc}</p>
+        </div>
+
+        <div class="dp-materials-grid">
+          {copy.decalMaterials.map((mat) => (
+            <article class="dp-material-card">
+              <div class="dp-material-media">
+                <img src={mat.image} alt={mat.name} loading="lazy" />
+                <span class="dp-material-num">{mat.num}</span>
+              </div>
+              <div class="dp-material-body">
+                <span class="dp-product-kicker">{mat.subtitle}</span>
+                <h3>{mat.name}</h3>
+                <p class="dp-material-highlight">{mat.highlight}</p>
+                <p class="dp-material-best">{mat.bestFor}</p>
+                <ul class="dp-check-list dp-check-list--compact">
+                  {mat.features.map((feat) => (
+                    <li>{feat}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {mode === 'ready-to-print' && (
+    <section class="dpc-band" id="print-standards">
+      <div class="dpc-container">
+        <div class="dpc-band-head center">
+          <span class="dpc-kicker">{copy.printStandards.label}</span>
+          <h2 class="dpc-serif-heading">{copy.printStandards.title}</h2>
+          <p class="dpc-catalog-sub" style="margin-inline:auto">{copy.printStandards.desc}</p>
+        </div>
+
+        <div class="dp-standards-grid">
+          {copy.printStandards.items.map((item) => (
+            <div class="dp-standard-card">
+              <span class="dp-standard-num">{item.num}</span>
+              <h3>{item.title}</h3>
+              <p>{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- ═══════════════════════════════════════
+       4. INTERACTIVE FLOWING JOURNEY (4-STEP)
+       ═══════════════════════════════════════ -->
+  <section class="dp-section dp-process-section" id="order-process">
+    <div class="dpc-container">
+      <div class="section-head center">
+        <div class="section-label">{copy.process.label}</div>
+        <h2 class="dpc-serif-heading">{copy.process.title}</h2>
+        <p class="section-desc">{copy.process.desc}</p>
+      </div>
+
+      <div class="dp-journey" data-dp-journey>
+        <div class="dp-journey-track dp-journey-track--desktop" aria-hidden="true">
+          <svg class="dp-journey-svg" viewBox="0 0 1200 144" preserveAspectRatio="none" fill="none">
+            <path
+              class="dp-journey-path-bg"
+              d="M 16,96 C 68,96 96,34 150,34 C 270,34 330,110 450,110 C 570,110 630,34 750,34 C 870,34 930,110 1050,110 C 1104,110 1134,54 1184,54"
+              vector-effect="non-scaling-stroke"
+            />
+            <path
+              class="dp-journey-path-fg"
+              data-dp-path-desktop
+              pathLength="100"
+              d="M 16,96 C 68,96 96,34 150,34 C 270,34 330,110 450,110 C 570,110 630,34 750,34 C 870,34 930,110 1050,110 C 1104,110 1134,54 1184,54"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <span class="dp-journey-spark" data-dp-spark></span>
+          {activeProcessSteps.map((step, idx) => (
+            <span
+              class={`dp-journey-node dp-journey-node--${idx + 1} ${idx % 2 === 0 ? 'dp-journey-node--up' : 'dp-journey-node--down'}`}
+              data-dp-node={String(idx + 1)}
+            >
+              <span class="dp-journey-stem"></span>
+              <span class="dp-journey-dot"><span class="dp-journey-dot-core"></span></span>
+            </span>
+          ))}
+        </div>
+
+        <div class="dp-journey-track dp-journey-track--mobile" aria-hidden="true">
+          <svg class="dp-journey-svg-mobile" viewBox="0 0 44 600" preserveAspectRatio="none" fill="none">
+            <path class="dp-journey-path-bg" d="M 22,12 C 36,96 8,196 22,300 C 36,404 8,504 22,588" vector-effect="non-scaling-stroke" />
+            <path class="dp-journey-path-fg" data-dp-path-mobile pathLength="100" d="M 22,12 C 36,96 8,196 22,300 C 36,404 8,504 22,588" vector-effect="non-scaling-stroke" />
+          </svg>
+        </div>
+
+        <ol class="dp-journey-list">
+          {activeProcessSteps.map((step, idx) => (
+            <li
+              class={`dp-journey-item dp-journey-item--${idx + 1} ${idx % 2 === 0 ? 'dp-journey-item--top' : 'dp-journey-item--bottom'}`}
+              data-dp-step={String(idx + 1)}
+            >
+              <span class="dp-journey-mobile-dot" aria-hidden="true"><span class="dp-journey-dot-core"></span></span>
+              <div class="dp-journey-head">
+                <span class="dp-journey-icon" aria-hidden="true">
+                  {mode === 'ready-to-print' ? (
+                    idx === 0 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                    ) : idx === 1 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" /><path d="M9 21V9" /></svg>
+                    ) : idx === 2 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><path d="M12 18v-6" /><path d="m9 15 3 3 3-3" /></svg>
+                    )
+                  ) : (
+                    idx === 0 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" /></svg>
+                    ) : idx === 1 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="M15 4v16" /><path d="M3 10h18" /></svg>
+                    ) : idx === 2 ? (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></svg>
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3" /><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1" /><circle cx="7.5" cy="17.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></svg>
+                    )
+                  )}
+                </span>
+                <span class="dp-journey-num">{step.num}</span>
+              </div>
+              <h3 class="dp-journey-title">{step.title}</h3>
+              <p class="dp-journey-desc">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       5. SEO FAQ + BOTTOM CTA
+       ═══════════════════════════════════════ -->
+  <section class="dpc-band dpc-faq-band">
+    <div class="dpc-container">
+      <div class="section-head center">
+        <div class="section-label">{copy.faqLabel}</div>
+        <h2 class="dpc-serif-heading">{copy.faqTitle}</h2>
+      </div>
+
+      <div class="dp-faq-list">
+        {activeFaqs.map((faq, idx) => (
+          <details class="dp-faq-item" open={idx === 0}>
+            <summary>
+              <span>{faq.q}</span>
+              <span class="dp-faq-plus" aria-hidden="true"></span>
+            </summary>
+            <p>{faq.a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="cta dp-bottom-cta">
+    <div class="container">
+      <div class="cta-inner">
+        <div class="section-label">{copy.bottomCta.label}</div>
+        <h2 class="cta-title" set:html={copy.bottomCta.title} />
+        <p class="cta-desc">{copy.bottomCta.desc}</p>
+        <div class="cta-actions">
+          <a
+            href={CONTACT.messengerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--primary"
+            data-dp-product={`Bottom CTA - ${mode}`}
+            data-dp-category={mode}
+          >
+            {copy.bottomCta.primary}
+          </a>
+          <a href={CONTACT.phoneHref} class="btn btn--ghost">{copy.bottomCta.secondary}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════
+       6. SHARED-ELEMENT FULL-SCREEN DETAIL PAGE
+       ═══════════════════════════════════════ -->
+  <div
+    class="dpc-detail"
+    id="dpcDetailView"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dpcDetailTitle"
+    hidden
+  >
+    <div class="dpc-detail-peach-band" aria-hidden="true"></div>
+    <div class="dpc-detail-inner">
+      <div class="dpc-detail-topbar">
+        <nav class="dpc-detail-crumb" aria-label="Breadcrumb">
+          <button type="button" class="dpc-crumb-btn" data-dpc-close-detail>{copy.breadcrumbs.home}</button>
+          <span>›</span>
+          <button type="button" class="dpc-crumb-btn" data-dpc-close-detail>{copy.breadcrumbs.shop}</button>
+          <span>›</span>
+          <span id="dpcDetailCatCrumb"></span>
+          <span>›</span>
+          <span class="dpc-crumb-muted" id="dpcDetailNameCrumb"></span>
+        </nav>
+
+        <button type="button" class="dpc-back-pill" data-dpc-close-detail>
+          ← {ui.backToShop}
+        </button>
+      </div>
+
+      <div class="dpc-detail-grid">
+        <!-- Left Column: Main Photo (with Prev/Next gallery controls) + Full Samples Grid -->
+        <div class="dpc-detail-left">
+          <div class="dpc-detail-main-wrap" id="dpcDetailTarget">
+            <img id="dpcDetailMainImg" src="" alt="" />
+            <button
+              type="button"
+              class="dpc-gallery-nav dpc-gallery-nav--prev"
+              id="dpcGalleryPrev"
+              aria-label={lang === 'vi' ? 'Mẫu trước' : 'Previous sample'}
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              class="dpc-gallery-nav dpc-gallery-nav--next"
+              id="dpcGalleryNext"
+              aria-label={lang === 'vi' ? 'Mẫu tiếp theo' : 'Next sample'}
+            >
+              ›
+            </button>
+            <span class="dpc-gallery-counter" id="dpcGalleryCounter">1 / 1</span>
+            <button
+              type="button"
+              class="dpc-heart-btn dpc-heart-btn--lg"
+              data-dpc-heart
+              aria-label={lang === 'vi' ? 'Lưu mẫu yêu thích' : 'Save favorite'}
+              aria-pressed="false"
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="dpc-detail-thumbs-head">
+            <span>{lang === 'vi' ? 'Chọn xem các mẫu thực tế:' : 'Browse real samples:'}</span>
+            <strong id="dpcThumbsCount"></strong>
+          </div>
+          <div class="dpc-detail-thumbs" id="dpcDetailThumbs"></div>
+        </div>
+
+        <!-- Right Column: Editorial Info, White Order Card, Rating & 3x2 Amenities -->
+        <div class="dpc-detail-right">
+          <h2 class="dpc-detail-title dpc-reveal-block" id="dpcDetailTitle"></h2>
+
+          <div class="dpc-host-row dpc-reveal-block">
+            <span>{ui.detailStudio}</span>
+            <img src="/assets/images/logo.png" alt="Easy Marketing" class="dpc-host-ava" />
+            <strong>Easy Marketing Studio</strong>
+          </div>
+
+          <h3 class="dpc-detail-subhead dpc-reveal-block">
+            {ui.detailAbout} <span id="dpcDetailAboutName"></span>
+          </h3>
+          <p class="dpc-detail-desc dpc-reveal-block" id="dpcDetailDesc"></p>
+
+          <!-- White Order Card -->
+          <div class="dpc-order-card dpc-reveal-block">
+            <div class="dpc-order-head">
+              <span class="dpc-order-tag" id="dpcDetailDeliveryTag"></span>
+              <span class="dpc-order-kicker" id="dpcDetailKicker"></span>
+            </div>
+
+            <div class="dpc-order-meta-box">
+              <div>
+                <span>{ui.detailTurnaroundLabel}</span>
+                <strong id="dpcDetailTurnaround"></strong>
+              </div>
+              <div>
+                <span>{ui.detailIndustryLabel}</span>
+                <strong id="dpcDetailBestFor"></strong>
+              </div>
+            </div>
+
+            <ul class="dpc-order-list" id="dpcDetailDeliverables"></ul>
+
+            <a
+              id="dpcDetailOrderBtn"
+              href={CONTACT.messengerUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="dpc-book-btn"
+              data-booked-label={ui.detailOrderedText}
+              data-default-label={ui.detailOrderBtn}
+            >
+              {ui.detailOrderBtn}
+            </a>
+          </div>
+
+          <!-- Rating Row -->
+          <div class="dpc-rating-row dpc-reveal-block">
+            <div class="dpc-rating-left">
+              <strong>4.9</strong>
+              <span>{ui.detailReviewsText}</span>
+              <span class="dpc-rating-stars" aria-hidden="true">★★★★★</span>
+            </div>
+            <a href={CONTACT.phoneHref} class="dpc-rate-pill">{ui.detailCallBtn}</a>
+          </div>
+
+          <!-- 3x2 Thin-Line Spec Amenities -->
+          <div class="dpc-amenities-wrap dpc-reveal-block">
+            <h4 class="dpc-amenities-title">{ui.detailSpecsHeading}</h4>
+            <div class="dpc-amenities-grid" id="dpcDetailAmenities"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Similar Designs (4 portrait cards) -->
+      <div class="dpc-similar-section dpc-reveal-block">
+        <h3 class="dpc-serif-heading">{ui.detailSimilarHeading}</h3>
+        <div class="dpc-cards-grid" id="dpcSimilarGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Structured Client Data Payload -->
+  <script
+    type="application/json"
+    id="dpProductsPayload"
+    set:html={JSON.stringify({
+      products: copy.products,
+      decalGallery,
+      printGallery,
+      decalAmenities: ui.decalAmenities,
+      printAmenities: ui.printAmenities,
+      decalCrumb: copy.breadcrumbs.decal,
+      printCrumb: copy.breadcrumbs.print,
+      saveLabel: lang === 'vi' ? 'Lưu mẫu yêu thích' : 'Save favorite',
+    })}
+  />
+</div>

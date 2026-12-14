@@ -33,6 +33,7 @@ if (document.readyState === 'loading') {
 function initAll() {
     initHeader();
     initMobileMenu();
+    initNavDropdowns();
     initLangSwitcher();
     initCardSpotlight();
     initSmoothScroll();
@@ -41,6 +42,8 @@ function initAll() {
     initTestiCarousel();
     initBlogFilter();
     initGbpChecklist();
+    initDesignPrintShop();
+    initFlowingJourney();
     initAnalyticsTracking();
 
     if (typeof gsap !== 'undefined' && document.querySelector('.hero-label')) {
@@ -68,6 +71,8 @@ function getLinkLocation(link) {
     if (link.closest('.article-content')) return 'article_body';
     if (link.closest('#audit-service')) return 'gbp_audit_service';
     if (link.closest('[data-audit-root]')) return 'gbp_audit';
+    if (link.closest('#dpcDetailView')) return 'design_print_detail';
+    if (link.closest('[data-dp-root]')) return 'design_print_shop';
     return 'page';
 }
 
@@ -85,9 +90,13 @@ function initAnalyticsTracking() {
         const linkText = (link.textContent || link.getAttribute('aria-label') || '').trim().slice(0, 80);
 
         if (href.includes('m.me/')) {
+            const productName = link.getAttribute('data-dp-product') || undefined;
+            const productCategory = link.getAttribute('data-dp-category') || undefined;
             trackGaEvent('click_messenger', {
                 link_location: location,
                 link_text: linkText,
+                ...(productName ? { product_name: productName } : {}),
+                ...(productCategory ? { product_category: productCategory } : {}),
             });
             return;
         }
@@ -132,7 +141,8 @@ function initHeader() {
 
     window.addEventListener('scroll', () => {
         const y = window.scrollY;
-        header.classList.toggle('scrolled', y > 80);
+        const threshold = document.body.classList.contains('dp-cinema') ? window.innerHeight * 0.28 : 80;
+        header.classList.toggle('scrolled', y > threshold);
         header.classList.toggle('hidden', y > last && y > 400);
         last = y;
     }, { passive: true });
@@ -206,7 +216,8 @@ function initScrollReveal() {
         '.testi-card', '.price-card', '.news-card', '.aval',
         '.faq-item', '.client-card', '.team-card',
         '.about-left', '.about-lead', '.about-right',
-        '.stats-row', '.cta-inner', '.blog-card'
+        '.stats-row', '.cta-inner', '.blog-card',
+        '.dp-split-card', '.dp-product-card', '.dp-material-card', '.dp-standard-card'
     ];
 
     const els = document.querySelectorAll(selectors.join(','));
@@ -828,4 +839,1090 @@ function initGbpChecklist() {
     }
 
     updateAudit();
+}
+
+function initNavDropdowns() {
+    const dropdowns = Array.from(document.querySelectorAll('[data-nav-dropdown]'));
+    if (!dropdowns.length) return;
+
+    dropdowns.forEach((dropdown) => {
+        const toggleBtn = dropdown.querySelector('.nav-dropdown-toggle');
+        if (!toggleBtn) return;
+
+        toggleBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const isOpen = dropdown.classList.toggle('open');
+            toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        const target = e.target;
+        dropdowns.forEach((dropdown) => {
+            if (target instanceof Node && dropdown.contains(target)) return;
+            dropdown.classList.remove('open');
+            const toggleBtn = dropdown.querySelector('.nav-dropdown-toggle');
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+        });
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        dropdowns.forEach((dropdown) => {
+            dropdown.classList.remove('open');
+            const toggleBtn = dropdown.querySelector('.nav-dropdown-toggle');
+            if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+        });
+    });
+}
+
+function initDesignPrintShop() {
+    const root = document.querySelector('[data-dp-root]');
+    if (!root) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    // ─── 1. CUSTOM TACTILE CURSOR (Desktop fine-pointer only) ───
+    const cursorEl = root.querySelector('[data-dpc-cursor]');
+    const isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (cursorEl instanceof HTMLElement && isFinePointer && !prefersReduced) {
+        if (window.location.search.includes('rec')) {
+            document.body.classList.add('dpc-rec');
+        }
+        document.body.classList.add('dpc-has-cursor');
+        let cx = -100;
+        let cy = -100;
+        let visible = false;
+
+        document.addEventListener('pointermove', (e) => {
+            cx = e.clientX;
+            cy = e.clientY;
+            cursorEl.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+            if (!visible) {
+                visible = true;
+                cursorEl.classList.add('is-visible');
+            }
+            const target = e.target;
+            const clickable =
+                target instanceof Element &&
+                Boolean(target.closest('a, button, summary, [data-dpc-card], [data-dpc-thumb], [data-dpc-field], .dp-journey-node'));
+            cursorEl.classList.toggle('is-hover', clickable);
+        }, { passive: true });
+
+        document.addEventListener('pointerdown', () => cursorEl.classList.add('is-down'));
+        document.addEventListener('pointerup', () => cursorEl.classList.remove('is-down'));
+        document.addEventListener('pointerleave', () => {
+            visible = false;
+            cursorEl.classList.remove('is-visible', 'is-down', 'is-hover');
+        });
+    }
+
+    // ─── 2. CINEMATIC 3-SLIDE HERO + MISTY WIPE + CONCENTRIC RING RAIL ───
+    const hero = root.querySelector('[data-dpc-hero]');
+    const slidesWrap = root.querySelector('[data-dpc-slides]');
+    const slideEls = Array.from(root.querySelectorAll('[data-dpc-slide]'));
+    const mistEl = root.querySelector('[data-dpc-mist]');
+    const cloudsBottom = root.querySelector('[data-dpc-clouds-bottom]');
+    const cloudsTop = root.querySelector('[data-dpc-clouds-top]');
+    const rail = root.querySelector('[data-dpc-rail]');
+    const ringInner = root.querySelector('[data-dpc-ring-inner]');
+    const ringOuter = root.querySelector('[data-dpc-ring-outer]');
+    const connector = root.querySelector('[data-dpc-connector]');
+    const caption = root.querySelector('[data-dpc-caption]');
+    const capTitle = root.querySelector('[data-dpc-cap-title]');
+    const capDesc = root.querySelector('[data-dpc-cap-desc]');
+    const thumbs = Array.from(root.querySelectorAll('[data-dpc-thumb]'));
+    const slidesPayloadEl = document.getElementById('dpcSlidesPayload');
+
+    let slidesMeta = [];
+    try {
+        slidesMeta = JSON.parse(slidesPayloadEl?.textContent || '[]');
+    } catch (_) {
+        slidesMeta = [];
+    }
+
+    let activeSlide = 0;
+    let isWiping = false;
+    let autoTimer = null;
+    let kenStart = performance.now();
+    let mouseX = 0;
+    let mouseY = 0;
+    let detailOpen = false;
+
+    function layoutRail(activeIdx) {
+        if (!(hero instanceof HTMLElement) || !thumbs.length) return;
+        const vw = hero.clientWidth || window.innerWidth;
+        const vh = hero.clientHeight || window.innerHeight;
+        const isSmall = vw <= 640;
+
+        let activeSize = isSmall
+            ? Math.max(62, Math.min(82, vw * 0.18))
+            : Math.max(82, Math.min(136, vw * 0.084));
+        let inactiveSize = isSmall
+            ? Math.max(36, Math.min(46, vw * 0.1))
+            : Math.max(40, Math.min(64, vw * 0.04));
+        let gap = Math.max(8, vw * 0.008);
+        const centerX = vw * 0.86;
+
+        // Measure the floating search bar so thumbnails & caption NEVER collide with title OR search bar
+        const barEl = root.querySelector('[data-dpc-search-wrap]');
+        const searchTop = barEl instanceof HTMLElement && barEl.offsetTop > 0
+            ? barEl.offsetTop
+            : vh * 0.72;
+        const titleSafeTop = isSmall ? Math.max(168, vh * 0.28) : Math.max(174, vh * 0.25);
+        const maxBottom = Math.max(titleSafeTop + 140, searchTop - (isSmall ? 18 : 24));
+        let totalStackH = activeSize + inactiveSize * 2 + gap * 2;
+        const availableH = maxBottom - titleSafeTop;
+
+        if (!isSmall && availableH < totalStackH) {
+            const scale = Math.max(0.72, availableH / totalStackH);
+            activeSize *= scale;
+            inactiveSize *= scale;
+            gap *= scale;
+            totalStackH = activeSize + inactiveSize * 2 + gap * 2;
+        }
+
+        let curY = titleSafeTop + Math.max(0, (availableH - totalStackH) * 0.42);
+
+        let activeCenterY = curY + activeSize / 2;
+
+        // DOM order of thumbnails: top = slide 2, middle = slide 1, bottom = slide 0
+        thumbs.forEach((btn) => {
+            if (!(btn instanceof HTMLElement)) return;
+            const sIdx = parseInt(btn.getAttribute('data-dpc-thumb') || '0', 10);
+            const isAct = sIdx === activeIdx;
+            const size = isAct ? activeSize : inactiveSize;
+            btn.classList.toggle('is-active', isAct);
+            btn.style.width = `${size}px`;
+            btn.style.height = `${size}px`;
+            btn.style.left = `${centerX - size / 2}px`;
+            btn.style.top = `${curY}px`;
+            if (isAct) {
+                activeCenterY = curY + size / 2;
+            }
+            curY += size + gap;
+        });
+
+        // Concentric rings centered on active thumbnail
+        const innerD = activeSize + vw * (isSmall ? 0.12 : 0.1);
+        const outerD = activeSize + vw * (isSmall ? 0.25 : 0.216);
+        if (ringInner instanceof HTMLElement) {
+            ringInner.style.left = `${centerX}px`;
+            ringInner.style.top = `${activeCenterY}px`;
+            ringInner.style.width = `${innerD}px`;
+            ringInner.style.height = `${innerD}px`;
+        }
+        if (ringOuter instanceof HTMLElement) {
+            ringOuter.style.left = `${centerX}px`;
+            ringOuter.style.top = `${activeCenterY}px`;
+            ringOuter.style.width = `${outerD}px`;
+            ringOuter.style.height = `${outerD}px`;
+        }
+
+        // Connector bar & Editorial Caption anchored left of active thumbnail
+        const connLen = Math.max(40, vw * 0.047);
+        const connGap = vw * 0.008;
+        const connRight = centerX - activeSize / 2 - connGap;
+        const connLeft = connRight - connLen;
+
+        if (connector instanceof HTMLElement) {
+            connector.style.width = `${connLen}px`;
+            connector.style.left = `${connLeft}px`;
+            connector.style.top = `${activeCenterY - 1.5}px`;
+        }
+        if (caption instanceof HTMLElement) {
+            const capRightDist = vw - connLeft + Math.max(16, vw * 0.014);
+            caption.style.right = `${capRightDist}px`;
+            caption.style.top = `${activeCenterY}px`;
+        }
+    }
+
+    function updateCaptionText(idx) {
+        const meta = slidesMeta[idx];
+        if (!meta) return;
+        if (capTitle) capTitle.textContent = meta.captionTitle || '';
+        if (capDesc) capDesc.textContent = meta.captionDesc || '';
+    }
+
+    function goToSlide(nextIdx) {
+        if (isWiping || nextIdx === activeSlide || !slideEls[nextIdx]) return;
+        const fromEl = slideEls[activeSlide];
+        const toEl = slideEls[nextIdx];
+        if (!(fromEl instanceof HTMLElement) || !(toEl instanceof HTMLElement)) return;
+
+        isWiping = true;
+        const fromPhoto = fromEl.querySelector('.dpc-slide-photo');
+        const toPhoto = toEl.querySelector('.dpc-slide-photo');
+
+        // Reflow rail & hide connector/caption before revealing new caption
+        layoutRail(nextIdx);
+        if (connector) connector.classList.remove('is-shown');
+        if (caption) caption.classList.remove('is-shown');
+
+        if (prefersReduced) {
+            fromEl.classList.remove('is-current');
+            toEl.classList.add('is-current');
+            activeSlide = nextIdx;
+            updateCaptionText(nextIdx);
+            if (connector) connector.classList.add('is-shown');
+            if (caption) caption.classList.add('is-shown');
+            isWiping = false;
+            return;
+        }
+
+        // Ensure words inside incoming slide are fully risen during wipe
+        toEl.querySelectorAll('.dpc-word').forEach((w) => {
+            if (w instanceof HTMLElement) w.style.transform = 'translateY(0)';
+        });
+
+        toEl.classList.add('is-incoming');
+        const duration = 1250;
+        const start = performance.now();
+
+        setTimeout(() => {
+            updateCaptionText(nextIdx);
+            if (connector) connector.classList.add('is-shown');
+            if (caption) caption.classList.add('is-shown');
+        }, 650);
+
+        function tick(now) {
+            const rawT = Math.min((now - start) / duration, 1);
+            const p = easeInOutCubic(rawT);
+
+            // Soft right-to-left misty mask wipe (photo + giant frosted title wipe together!)
+            const p1 = p * 135 - 35;
+            const p2 = p * 135;
+            const mid = (p1 + p2) * 0.5;
+            const maskGrad = `linear-gradient(to left, #000 ${p1.toFixed(2)}%, rgba(0,0,0,0.6) ${mid.toFixed(2)}%, transparent ${p2.toFixed(2)}%)`;
+            toEl.style.maskImage = maskGrad;
+            toEl.style.webkitMaskImage = maskGrad;
+
+            if (toPhoto instanceof HTMLElement) {
+                const sc = 1.12 - 0.08 * p;
+                const tx = 2 - 2 * p;
+                toPhoto.style.transform = `translate3d(${tx.toFixed(3)}%, 0, 0) scale(${sc.toFixed(4)})`;
+            }
+            if (fromPhoto instanceof HTMLElement) {
+                const sc = 1.04 + 0.05 * p;
+                const tx = -2 * p;
+                fromPhoto.style.transform = `translate3d(${tx.toFixed(3)}%, 0, 0) scale(${sc.toFixed(4)})`;
+            }
+            if (mistEl instanceof HTMLElement) {
+                const mistLeft = 100 - p * 100;
+                const mistOp = Math.sin(Math.PI * rawT) * 0.95;
+                mistEl.style.left = `${mistLeft.toFixed(2)}%`;
+                mistEl.style.opacity = mistOp.toFixed(3);
+            }
+
+            if (rawT < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                fromEl.classList.remove('is-current');
+                if (fromPhoto instanceof HTMLElement) fromPhoto.style.transform = 'scale(1.04)';
+                toEl.classList.remove('is-incoming');
+                toEl.classList.add('is-current');
+                toEl.style.maskImage = '';
+                toEl.style.webkitMaskImage = '';
+                if (toPhoto instanceof HTMLElement) toPhoto.style.transform = 'scale(1.04)';
+                if (mistEl instanceof HTMLElement) mistEl.style.opacity = '0';
+
+                activeSlide = nextIdx;
+                kenStart = performance.now();
+                isWiping = false;
+            }
+        }
+
+        requestAnimationFrame(tick);
+    }
+
+    function startAutoSlides() {
+        if (prefersReduced || slideEls.length < 2) return;
+        if (autoTimer) clearInterval(autoTimer);
+        autoTimer = setInterval(() => {
+            if (detailOpen || document.hidden || isWiping) return;
+            goToSlide((activeSlide + 1) % slideEls.length);
+        }, 5200);
+    }
+
+    thumbs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const targetIdx = parseInt(btn.getAttribute('data-dpc-thumb') || '0', 10);
+            if (targetIdx === activeSlide) return;
+            startAutoSlides();
+            goToSlide(targetIdx);
+        });
+    });
+
+    // Subtle Ken Burns + Pointer Parallax on active hero photo
+    if (hero instanceof HTMLElement && !prefersReduced) {
+        hero.addEventListener('pointermove', (e) => {
+            const rect = hero.getBoundingClientRect();
+            mouseX = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+            mouseY = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+        }, { passive: true });
+
+        function kenLoop(now) {
+            if (!isWiping && !detailOpen && window.scrollY < window.innerHeight * 1.1) {
+                const curPhoto = slideEls[activeSlide]?.querySelector('.dpc-slide-photo');
+                if (curPhoto instanceof HTMLElement) {
+                    const elapsedSec = Math.min((now - kenStart) / 1000, 12);
+                    const sc = 1.04 + elapsedSec * 0.0035;
+                    const px = -mouseX * 0.6;
+                    const py = -mouseY * 0.5;
+                    curPhoto.style.transform = `translate3d(${px.toFixed(3)}%, ${py.toFixed(3)}%, 0) scale(${sc.toFixed(4)})`;
+                }
+            }
+            requestAnimationFrame(kenLoop);
+        }
+        requestAnimationFrame(kenLoop);
+    }
+
+    // Intro Choreography + Initial Rail Geometry
+    if (hero instanceof HTMLElement) {
+        layoutRail(0);
+        window.addEventListener('resize', () => layoutRail(activeSlide));
+
+        if (prefersReduced) {
+            hero.classList.add('is-intro-done');
+            if (connector) connector.classList.add('is-shown');
+            if (caption) caption.classList.add('is-shown');
+        } else {
+            hero.classList.add('is-intro-ready');
+            // Stagger title words
+            slideEls[0]?.querySelectorAll('.dpc-word').forEach((w, i) => {
+                if (w instanceof HTMLElement) w.style.transitionDelay = `${i * 90}ms`;
+            });
+            thumbs.forEach((btn, i) => {
+                if (btn instanceof HTMLElement) btn.style.transitionDelay = `${320 + i * 130}ms`;
+            });
+
+            setTimeout(() => {
+                hero.classList.remove('is-intro-ready');
+                hero.classList.add('is-intro-done');
+                // Clear intro delays on thumbs after entrance so slide switching stays snappy
+                setTimeout(() => {
+                    thumbs.forEach((btn) => {
+                        if (btn instanceof HTMLElement) btn.style.transitionDelay = '0ms';
+                    });
+                }, 1050);
+            }, 220);
+
+            setTimeout(() => {
+                if (connector) connector.classList.add('is-shown');
+                if (caption) caption.classList.add('is-shown');
+            }, 860);
+        }
+
+        startAutoSlides();
+    }
+
+    // ─── 3. SCROLL CHOREOGRAPHY (Clouds rise, hero lags, rail fades, header transitions) ───
+    const headerEl = document.getElementById('header');
+    let scrollTicking = false;
+
+    function updateScrollEffects() {
+        scrollTicking = false;
+        const y = window.scrollY;
+        const vh = window.innerHeight || 800;
+
+        if (headerEl) {
+            headerEl.classList.toggle('dpc-header-solid', detailOpen || y > vh * 0.28);
+        }
+        if (prefersReduced || detailOpen) return;
+
+        if (y <= vh * 1.4) {
+            if (slidesWrap instanceof HTMLElement) {
+                slidesWrap.style.transform = `translate3d(0, ${(y * 0.42).toFixed(1)}px, 0)`;
+            }
+            if (cloudsBottom instanceof HTMLElement) {
+                const cScale = 1 + (0.34 * y) / vh;
+                cloudsBottom.style.transform = `translate3d(0, ${(-y * 0.36).toFixed(1)}px, 0) scale(${cScale.toFixed(4)})`;
+            }
+            if (cloudsTop instanceof HTMLElement) {
+                const topOp = Math.min(1, y / (0.45 * vh));
+                cloudsTop.style.opacity = topOp.toFixed(3);
+                cloudsTop.style.transform = `translate3d(0, ${(-y * 0.14).toFixed(1)}px, 0)`;
+            }
+            if (rail instanceof HTMLElement) {
+                const railOp = Math.max(0, 1 - y / (0.5 * vh));
+                rail.style.opacity = railOp.toFixed(3);
+                rail.style.transform = `translate3d(0, ${(y * 0.2).toFixed(1)}px, 0)`;
+            }
+        }
+    }
+
+    window.addEventListener('scroll', () => {
+        if (!scrollTicking) {
+            scrollTicking = true;
+            requestAnimationFrame(updateScrollEffects);
+        }
+    }, { passive: true });
+    updateScrollEffects();
+
+    // ─── 4. FLOATING SHOP COMMAND BAR POPOVERS & LIVE FILTERING ───
+    const searchWrap = root.querySelector('[data-dpc-search-wrap]');
+    const fields = Array.from(root.querySelectorAll('[data-dpc-field]'));
+    const popovers = Array.from(root.querySelectorAll('[data-dpc-popover]'));
+    const selectedFilterLabel = root.querySelector('[data-dpc-selected-filter]');
+    const selectedIndustryLabel = root.querySelector('[data-dpc-selected-industry]');
+    const filterChips = Array.from(root.querySelectorAll('[data-dpc-filter]'));
+    const popFilterTriggers = Array.from(root.querySelectorAll('[data-dpc-filter-trigger]'));
+    const cardsGrid = root.querySelector('[data-dpc-cards-grid]');
+    const shopCards = Array.from(cardsGrid ? cardsGrid.querySelectorAll('[data-dpc-card]') : []);
+
+    let activeIndustry = selectedIndustryLabel?.textContent?.trim() || '';
+
+    function closeAllPopovers() {
+        popovers.forEach((p) => {
+            if (p instanceof HTMLElement) p.hidden = true;
+        });
+    }
+
+    fields.forEach((field) => {
+        field.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const key = field.getAttribute('data-dpc-field');
+            const targetPop = root.querySelector(`[data-dpc-popover="${key}"]`);
+            const wasOpen = targetPop instanceof HTMLElement && !targetPop.hidden;
+
+            fields.forEach((f) => f.classList.remove('is-raised'));
+            field.classList.add('is-raised');
+            closeAllPopovers();
+
+            if (targetPop instanceof HTMLElement && !wasOpen) {
+                targetPop.hidden = false;
+            }
+        });
+    });
+
+    document.addEventListener('click', (e) => {
+        const t = e.target;
+        if (searchWrap && t instanceof Node && searchWrap.contains(t)) return;
+        closeAllPopovers();
+    });
+
+    function applyShopFilter(filterKey, labelText) {
+        if (selectedFilterLabel && labelText) {
+            selectedFilterLabel.textContent = labelText;
+        }
+        filterChips.forEach((chip) => {
+            chip.classList.toggle('active', chip.getAttribute('data-dpc-filter') === filterKey);
+        });
+        popFilterTriggers.forEach((btn) => {
+            btn.classList.toggle('active', btn.getAttribute('data-dpc-filter-trigger') === filterKey);
+        });
+
+        shopCards.forEach((card) => {
+            if (!(card instanceof HTMLElement)) return;
+            const cat = card.getAttribute('data-category');
+            const fKey = card.getAttribute('data-filter-key');
+            let show = true;
+            if (filterKey && filterKey !== 'all') {
+                if (filterKey.startsWith('cat:')) {
+                    show = cat === filterKey.slice(4);
+                } else {
+                    show = fKey === filterKey;
+                }
+            }
+            card.style.display = show ? '' : 'none';
+            if (show) card.classList.add('is-visible');
+        });
+    }
+
+    filterChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+            applyShopFilter(
+                chip.getAttribute('data-dpc-filter') || 'all',
+                chip.getAttribute('data-dpc-filter-label') || chip.textContent?.trim() || ''
+            );
+        });
+    });
+
+    popFilterTriggers.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            applyShopFilter(
+                btn.getAttribute('data-dpc-filter-trigger') || 'all',
+                btn.getAttribute('data-dpc-filter-label') || btn.textContent?.trim() || ''
+            );
+            closeAllPopovers();
+            const catalog = document.getElementById('dpc-catalog');
+            if (catalog) catalog.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    });
+
+    root.querySelectorAll('[data-dpc-industry-opt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const val = btn.getAttribute('data-dpc-industry-opt') || '';
+            activeIndustry = val;
+            if (selectedIndustryLabel) selectedIndustryLabel.textContent = val;
+            root.querySelectorAll('[data-dpc-industry-opt]').forEach((b) => {
+                b.classList.toggle('active', b === btn);
+            });
+            closeAllPopovers();
+        });
+    });
+
+    const scrollCatalogBtn = root.querySelector('[data-dpc-scroll-catalog]');
+    if (scrollCatalogBtn) {
+        scrollCatalogBtn.addEventListener('click', () => {
+            closeAllPopovers();
+            const catalog = document.getElementById('dpc-catalog');
+            if (catalog) catalog.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+    }
+
+    // ─── 5. STAGGERED PORTRAIT CARD ENTRANCE + HEART FAVORITES ───
+    if (!prefersReduced && 'IntersectionObserver' in window && shopCards.length) {
+        shopCards.forEach((card) => card.classList.add('is-staged'));
+        const cardObs = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        cardObs.unobserve(entry.target);
+                    }
+                });
+            },
+            { threshold: 0.12 }
+        );
+        shopCards.forEach((card) => cardObs.observe(card));
+    }
+
+    const likedSet = new Set();
+    function bindHeartButton(btn, productId) {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const liked = btn.classList.toggle('is-liked');
+            btn.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            if (productId) {
+                if (liked) likedSet.add(productId);
+                else likedSet.delete(productId);
+            }
+        });
+    }
+
+    shopCards.forEach((card) => {
+        const pid = card.getAttribute('data-product-id') || '';
+        const heart = card.querySelector('[data-dpc-heart]');
+        if (heart) bindHeartButton(heart, pid);
+    });
+
+    // ─── 5B. AUTO-ROTATING GALLERY CROSSFADE ON SHOP CARDS ───
+    const cardActiveSrcMap = new Map();
+    if (!prefersReduced && shopCards.length) {
+        shopCards.forEach((card, cardIndex) => {
+            const rawGallery = card.getAttribute('data-gallery');
+            let imgs = [];
+            try {
+                imgs = JSON.parse(rawGallery || '[]');
+            } catch (_) {
+                imgs = [];
+            }
+            if (!Array.isArray(imgs) || imgs.length < 2) return;
+
+            const imgA = card.querySelector('[data-dpc-card-img]');
+            const imgB = card.querySelector('[data-dpc-card-img-alt]');
+            if (!(imgA instanceof HTMLImageElement) || !(imgB instanceof HTMLImageElement)) return;
+
+            let idx = 0;
+            let showingA = true;
+            let isHovered = false;
+            cardActiveSrcMap.set(card, imgs[0]);
+
+            card.addEventListener('mouseenter', () => { isHovered = true; });
+            card.addEventListener('mouseleave', () => { isHovered = false; });
+
+            const intervalMs = 3400 + (cardIndex % 4) * 550;
+            const startDelay = 1200 + cardIndex * 450;
+
+            setTimeout(() => {
+                setInterval(() => {
+                    if (isHovered || detailOpen || document.hidden) return;
+                    if (card instanceof HTMLElement && card.style.display === 'none') return;
+
+                    idx = (idx + 1) % imgs.length;
+                    const nextSrc = imgs[idx];
+                    cardActiveSrcMap.set(card, nextSrc);
+
+                    if (showingA) {
+                        imgB.src = nextSrc;
+                        imgB.classList.add('is-active');
+                        imgA.classList.remove('is-active');
+                    } else {
+                        imgA.src = nextSrc;
+                        imgA.classList.add('is-active');
+                        imgB.classList.remove('is-active');
+                    }
+                    showingA = !showingA;
+                }, intervalMs);
+            }, startDelay);
+        });
+    }
+
+    // ─── 6. SHARED-ELEMENT CARD -> FULL-SCREEN DETAIL FLIGHT ───
+    const payloadEl = document.getElementById('dpProductsPayload');
+    const detailView = document.getElementById('dpcDetailView');
+    if (!payloadEl || !(detailView instanceof HTMLElement)) return;
+
+    let payload = {};
+    try {
+        payload = JSON.parse(payloadEl.textContent || '{}');
+    } catch (_) {
+        payload = {};
+    }
+    const products = Array.isArray(payload.products) ? payload.products : [];
+    const productMap = new Map(products.map((p) => [p.id, p]));
+
+    const detailTarget = document.getElementById('dpcDetailTarget');
+    const detailMainImg = document.getElementById('dpcDetailMainImg');
+    const detailThumbs = document.getElementById('dpcDetailThumbs');
+    const thumbsCountEl = document.getElementById('dpcThumbsCount');
+    const galleryPrevBtn = document.getElementById('dpcGalleryPrev');
+    const galleryNextBtn = document.getElementById('dpcGalleryNext');
+    const galleryCounterEl = document.getElementById('dpcGalleryCounter');
+    const detailTitle = document.getElementById('dpcDetailTitle');
+    const detailAboutName = document.getElementById('dpcDetailAboutName');
+    const detailDesc = document.getElementById('dpcDetailDesc');
+    const detailCatCrumb = document.getElementById('dpcDetailCatCrumb');
+    const detailNameCrumb = document.getElementById('dpcDetailNameCrumb');
+    const detailDeliveryTag = document.getElementById('dpcDetailDeliveryTag');
+    const detailKicker = document.getElementById('dpcDetailKicker');
+    const detailTurnaround = document.getElementById('dpcDetailTurnaround');
+    const detailBestFor = document.getElementById('dpcDetailBestFor');
+    const detailDeliverables = document.getElementById('dpcDetailDeliverables');
+    const detailOrderBtn = document.getElementById('dpcDetailOrderBtn');
+    const detailAmenities = document.getElementById('dpcDetailAmenities');
+    const similarGrid = document.getElementById('dpcSimilarGrid');
+    const detailHeart = detailView.querySelector('[data-dpc-heart]');
+    const revealBlocks = Array.from(detailView.querySelectorAll('.dpc-reveal-block'));
+
+    let currentDetailId = '';
+    let activeGallery = [];
+    let activeGalleryIdx = 0;
+
+    function showDetailImage(idx) {
+        if (!activeGallery.length) return;
+        activeGalleryIdx = (idx + activeGallery.length) % activeGallery.length;
+        const src = activeGallery[activeGalleryIdx];
+        if (detailMainImg instanceof HTMLImageElement) {
+            detailMainImg.src = src;
+        }
+        if (galleryCounterEl) {
+            galleryCounterEl.textContent = `${activeGalleryIdx + 1} / ${activeGallery.length}`;
+        }
+        if (detailThumbs) {
+            detailThumbs.querySelectorAll('.dpc-detail-thumb-btn').forEach((b, i) => {
+                b.classList.toggle('is-active', i === activeGalleryIdx);
+            });
+        }
+    }
+
+    if (galleryPrevBtn) {
+        galleryPrevBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showDetailImage(activeGalleryIdx - 1);
+        });
+    }
+    if (galleryNextBtn) {
+        galleryNextBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            showDetailImage(activeGalleryIdx + 1);
+        });
+    }
+
+    if (detailHeart) {
+        detailHeart.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const liked = detailHeart.classList.toggle('is-liked');
+            detailHeart.setAttribute('aria-pressed', liked ? 'true' : 'false');
+            if (currentDetailId) {
+                if (liked) likedSet.add(currentDetailId);
+                else likedSet.delete(currentDetailId);
+                const cardHeart = root.querySelector(`[data-dpc-card][data-product-id="${currentDetailId}"] [data-dpc-heart]`);
+                if (cardHeart) {
+                    cardHeart.classList.toggle('is-liked', liked);
+                    cardHeart.setAttribute('aria-pressed', liked ? 'true' : 'false');
+                }
+            }
+        });
+    }
+
+    if (detailOrderBtn) {
+        detailOrderBtn.addEventListener('click', () => {
+            const bookedText = detailOrderBtn.getAttribute('data-booked-label') || 'Opening Messenger ✓';
+            const defText = detailOrderBtn.getAttribute('data-default-label') || 'Order on Messenger';
+            detailOrderBtn.classList.add('is-booked');
+            detailOrderBtn.textContent = bookedText;
+            setTimeout(() => {
+                detailOrderBtn.classList.remove('is-booked');
+                detailOrderBtn.textContent = defText;
+            }, 3200);
+        });
+    }
+
+    function populateDetail(product, initialSrc) {
+        currentDetailId = product.id;
+        const gallery = Array.isArray(product.gallery) && product.gallery.length
+            ? product.gallery
+            : [product.image];
+        activeGallery = gallery;
+        const startIdx = initialSrc ? Math.max(0, gallery.indexOf(initialSrc)) : 0;
+        activeGalleryIdx = startIdx;
+
+        if (detailMainImg instanceof HTMLImageElement) {
+            detailMainImg.src = gallery[startIdx];
+            detailMainImg.alt = product.name;
+        }
+        if (galleryCounterEl) {
+            galleryCounterEl.textContent = `${startIdx + 1} / ${gallery.length}`;
+        }
+        if (galleryPrevBtn) galleryPrevBtn.hidden = gallery.length < 2;
+        if (galleryNextBtn) galleryNextBtn.hidden = gallery.length < 2;
+        if (thumbsCountEl) {
+            const isVi = (root.getAttribute('data-dp-lang') || 'vi') === 'vi';
+            thumbsCountEl.textContent = `${gallery.length} ${isVi ? 'mẫu thiết kế' : 'samples'}`;
+        }
+
+        if (detailTitle) detailTitle.textContent = product.name;
+        if (detailAboutName) detailAboutName.textContent = product.name;
+        if (detailDesc) detailDesc.textContent = product.fullDesc;
+        if (detailCatCrumb) {
+            detailCatCrumb.textContent =
+                product.category === 'window-decal' ? payload.decalCrumb || 'Window Decal' : payload.printCrumb || 'Ready-to-Print';
+        }
+        if (detailNameCrumb) detailNameCrumb.textContent = product.name;
+        if (detailDeliveryTag) detailDeliveryTag.textContent = product.deliveryTag;
+        if (detailKicker) detailKicker.textContent = product.kicker;
+        if (detailTurnaround) detailTurnaround.textContent = product.turnaround;
+        if (detailBestFor) {
+            detailBestFor.textContent = activeIndustry ? `${activeIndustry} · ${product.bestFor}` : product.bestFor;
+        }
+        if (detailHeart) {
+            const isLiked = likedSet.has(product.id);
+            detailHeart.classList.toggle('is-liked', isLiked);
+            detailHeart.setAttribute('aria-pressed', isLiked ? 'true' : 'false');
+        }
+        if (detailDeliverables) {
+            detailDeliverables.innerHTML = '';
+            (product.deliverables || []).forEach((line) => {
+                const li = document.createElement('li');
+                li.textContent = line;
+                detailDeliverables.appendChild(li);
+            });
+        }
+        if (detailOrderBtn) {
+            detailOrderBtn.classList.remove('is-booked');
+            detailOrderBtn.textContent = detailOrderBtn.getAttribute('data-default-label') || 'Order on Messenger';
+            detailOrderBtn.setAttribute('data-dp-product', product.name);
+            detailOrderBtn.setAttribute('data-dp-category', product.category);
+        }
+
+        // Full clickable sample gallery (every single sample in product.gallery!)
+        if (detailThumbs) {
+            detailThumbs.innerHTML = '';
+            gallery.forEach((src, i) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `dpc-detail-thumb-btn ${i === startIdx ? 'is-active' : ''}`;
+                btn.setAttribute('aria-label', `${product.name} #${i + 1}`);
+                btn.innerHTML = `<img src="${src}" alt="${product.name} #${i + 1}" loading="lazy" />`;
+                btn.addEventListener('click', () => showDetailImage(i));
+                detailThumbs.appendChild(btn);
+            });
+        }
+
+        // 3x2 Amenities
+        if (detailAmenities) {
+            detailAmenities.innerHTML = '';
+            const list = product.category === 'window-decal' ? payload.decalAmenities || [] : payload.printAmenities || [];
+            list.forEach((label) => {
+                const item = document.createElement('div');
+                item.className = 'dpc-amenity-item';
+                item.innerHTML = `<span class="dpc-amenity-dot">✓</span><span>${label}</span>`;
+                detailAmenities.appendChild(item);
+            });
+        }
+
+        // Similar Designs (4 portrait cards)
+        if (similarGrid) {
+            similarGrid.innerHTML = '';
+            const sameCat = products.filter((p) => p.id !== product.id && p.category === product.category);
+            const others = products.filter((p) => p.id !== product.id && p.category !== product.category);
+            const picks = [...sameCat, ...others].slice(0, 4);
+
+            picks.forEach((sim) => {
+                const card = document.createElement('article');
+                card.className = 'dpc-card';
+                card.setAttribute('data-dpc-card', '');
+                card.innerHTML = `
+                    <div class="dpc-card-media">
+                        <img src="${sim.image}" alt="${sim.name}" loading="lazy" class="dpc-card-img is-active" data-dpc-card-img />
+                        <div class="dpc-card-grad"></div>
+                        <span class="dpc-card-pill ${sim.deliveryType === 'freeship' ? 'dpc-card-pill--free' : 'dpc-card-pill--print'}">
+                            <span class="dpc-pill-dot"></span>${sim.deliveryTag}
+                        </span>
+                        <div class="dpc-card-overlay">
+                            <h4 class="dpc-card-name">${sim.name}</h4>
+                            <p class="dpc-card-area"><span>${sim.kicker}</span></p>
+                            <div class="dpc-card-rating"><span class="dpc-stars">★★★★★</span><span class="dpc-score">4,9</span></div>
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    const imgEl = card.querySelector('[data-dpc-card-img]');
+                    openDetailWithFlight(sim.id, imgEl, sim.image);
+                });
+                similarGrid.appendChild(card);
+            });
+        }
+    }
+
+    function openDetailWithFlight(productId, sourceImgEl, flightSrc) {
+        const product = productMap.get(productId);
+        if (!product) return;
+
+        const chosenSrc = flightSrc || product.image;
+        const srcRect = sourceImgEl instanceof HTMLElement ? sourceImgEl.getBoundingClientRect() : null;
+        populateDetail(product, chosenSrc);
+
+        detailOpen = true;
+        document.body.classList.add('dpc-detail-open');
+        document.body.style.overflow = 'hidden';
+        if (headerEl) headerEl.classList.add('dpc-header-solid');
+
+        detailView.classList.remove('is-revealed', 'is-open');
+        revealBlocks.forEach((b, i) => {
+            if (b instanceof HTMLElement) b.style.transitionDelay = `${240 + i * 70}ms`;
+        });
+
+        detailView.hidden = false;
+        detailView.scrollTop = 0;
+
+        const canFly = Boolean(srcRect && srcRect.width > 20 && detailTarget instanceof HTMLElement && !prefersReduced);
+
+        if (canFly && detailTarget instanceof HTMLElement && srcRect) {
+            detailTarget.classList.add('is-flight-hidden');
+            const dstRect = detailTarget.getBoundingClientRect();
+
+            const clone = document.createElement('img');
+            clone.src = chosenSrc;
+            clone.alt = '';
+            clone.className = 'dpc-flight-clone';
+            clone.style.top = `${srcRect.top}px`;
+            clone.style.left = `${srcRect.left}px`;
+            clone.style.width = `${srcRect.width}px`;
+            clone.style.height = `${srcRect.height}px`;
+            clone.style.borderRadius = '14px';
+            document.body.appendChild(clone);
+
+            requestAnimationFrame(() => {
+                detailView.classList.add('is-open');
+            });
+
+            const flightDur = 850;
+            const start = performance.now();
+
+            function fly(now) {
+                const t = Math.min((now - start) / flightDur, 1);
+                const p = easeInOutCubic(t);
+
+                clone.style.top = `${srcRect.top + (dstRect.top - srcRect.top) * p}px`;
+                clone.style.left = `${srcRect.left + (dstRect.left - srcRect.left) * p}px`;
+                clone.style.width = `${srcRect.width + (dstRect.width - srcRect.width) * p}px`;
+                clone.style.height = `${srcRect.height + (dstRect.height - srcRect.height) * p}px`;
+                clone.style.borderRadius = `${14 - 2 * p}px`;
+
+                if (t < 1) {
+                    requestAnimationFrame(fly);
+                } else {
+                    detailTarget.classList.remove('is-flight-hidden');
+                    clone.remove();
+                }
+            }
+            requestAnimationFrame(fly);
+            setTimeout(() => detailView.classList.add('is-revealed'), 80);
+        } else {
+            requestAnimationFrame(() => {
+                detailView.classList.add('is-open', 'is-revealed');
+            });
+        }
+
+        trackGaEvent('view_shop_product', {
+            product_id: product.id,
+            product_name: product.name,
+            product_category: product.category,
+        });
+    }
+
+    function closeDetail() {
+        if (!detailOpen) return;
+        detailOpen = false;
+        detailView.classList.remove('is-open', 'is-revealed');
+        document.body.classList.remove('dpc-detail-open');
+        document.body.style.overflow = '';
+        updateScrollEffects();
+        setTimeout(() => {
+            if (!detailOpen) detailView.hidden = true;
+        }, 420);
+    }
+
+    shopCards.forEach((card) => {
+        card.addEventListener('click', () => {
+            const pid = card.getAttribute('data-product-id');
+            const activeImg = card.querySelector('.dpc-card-img.is-active') || card.querySelector('[data-dpc-card-img]');
+            const currentSrc = cardActiveSrcMap.get(card) || (activeImg instanceof HTMLImageElement ? activeImg.getAttribute('src') : null);
+            if (pid) openDetailWithFlight(pid, activeImg, currentSrc);
+        });
+    });
+
+    detailView.querySelectorAll('[data-dpc-close-detail]').forEach((btn) => {
+        btn.addEventListener('click', closeDetail);
+    });
+
+    // Clicking nav logo while detail view is open closes detail cleanly
+    const navLogo = document.querySelector('.nav-logo');
+    if (navLogo) {
+        navLogo.addEventListener('click', (e) => {
+            if (detailOpen) {
+                e.preventDefault();
+                closeDetail();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            closeAllPopovers();
+            if (detailOpen) closeDetail();
+        } else if (detailOpen && e.key === 'ArrowRight') {
+            showDetailImage(activeGalleryIdx + 1);
+        } else if (detailOpen && e.key === 'ArrowLeft') {
+            showDetailImage(activeGalleryIdx - 1);
+        }
+    });
+}
+
+function initFlowingJourney() {
+    const journeys = Array.from(document.querySelectorAll('[data-dp-journey]'));
+    if (!journeys.length) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    journeys.forEach((journey) => {
+        const items = Array.from(journey.querySelectorAll('[data-dp-step]'));
+        const nodes = Array.from(journey.querySelectorAll('[data-dp-node]'));
+        const desktopPath = journey.querySelector('[data-dp-path-desktop]');
+        const mobilePath = journey.querySelector('[data-dp-path-mobile]');
+        const spark = journey.querySelector('[data-dp-spark]');
+
+        // Bidirectional hover sync between step content and SVG curve node
+        function setHover(stepNum, active) {
+            const item = journey.querySelector(`[data-dp-step="${stepNum}"]`);
+            const node = journey.querySelector(`[data-dp-node="${stepNum}"]`);
+            if (item) item.classList.toggle('is-hovered', active);
+            if (node) node.classList.toggle('is-hovered', active);
+        }
+
+        items.forEach((item) => {
+            const num = item.getAttribute('data-dp-step');
+            if (!num) return;
+            item.addEventListener('mouseenter', () => setHover(num, true));
+            item.addEventListener('mouseleave', () => setHover(num, false));
+        });
+
+        nodes.forEach((node) => {
+            const num = node.getAttribute('data-dp-node');
+            if (!num) return;
+            node.addEventListener('mouseenter', () => setHover(num, true));
+            node.addEventListener('mouseleave', () => setHover(num, false));
+        });
+
+        if (prefersReduced) return;
+
+        // Prepare normalized stroke dash (pathLength="100") so both desktop & mobile work across resizes
+        [desktopPath, mobilePath].forEach((pathEl) => {
+            if (!(pathEl instanceof SVGPathElement)) return;
+            pathEl.style.strokeDasharray = '100';
+            pathEl.style.strokeDashoffset = '100';
+        });
+
+        journey.classList.add('is-animated');
+
+        let hasPlayed = false;
+
+        function animateSpark(pathEl, durationMs) {
+            if (!(pathEl instanceof SVGPathElement) || !(spark instanceof HTMLElement)) return;
+            if (window.matchMedia('(max-width: 860px)').matches) return;
+            const totalLen = pathEl.getTotalLength();
+            if (!totalLen) return;
+
+            const start = performance.now();
+            spark.classList.add('is-moving');
+
+            function tick(now) {
+                const t = Math.min((now - start) / durationMs, 1);
+                // Matches CSS cubic-bezier(.22, 1, .36, 1) ease-out curve cleanly
+                const eased = 1 - Math.pow(1 - t, 3.2);
+                const pt = pathEl.getPointAtLength(eased * totalLen);
+                spark.style.left = `${(pt.x / 1200) * 100}%`;
+                spark.style.top = `${(pt.y / 144) * 100}%`;
+
+                if (t < 1) {
+                    requestAnimationFrame(tick);
+                } else {
+                    setTimeout(() => {
+                        spark.classList.remove('is-moving');
+                    }, 180);
+                }
+            }
+
+            requestAnimationFrame(tick);
+        }
+
+        function playJourney() {
+            if (hasPlayed) return;
+            hasPlayed = true;
+
+            requestAnimationFrame(() => {
+                if (desktopPath instanceof SVGPathElement) {
+                    desktopPath.style.strokeDashoffset = '0';
+                    animateSpark(desktopPath, 1600);
+                }
+                if (mobilePath instanceof SVGPathElement) {
+                    mobilePath.style.strokeDashoffset = '0';
+                }
+
+                // Sequentially activate nodes & steps synchronized with path progress
+                const delays = [140, 480, 860, 1220];
+                items.forEach((item, idx) => {
+                    const delay = delays[idx] ?? idx * 340;
+                    setTimeout(() => {
+                        item.classList.add('is-active');
+                        const num = item.getAttribute('data-dp-step');
+                        const node = num ? journey.querySelector(`[data-dp-node="${num}"]`) : null;
+                        if (node) node.classList.add('is-active');
+                    }, delay);
+                });
+            });
+        }
+
+        if ('IntersectionObserver' in window) {
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            playJourney();
+                            observer.unobserve(entry.target);
+                        }
+                    });
+                },
+                { threshold: 0.22, rootMargin: '0px 0px -40px 0px' }
+            );
+            observer.observe(journey);
+        } else {
+            playJourney();
+        }
+    });
 }

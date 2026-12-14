@@ -1,5 +1,6 @@
 ---
 import { CONTACT, SITE_COPY, type Lang } from '../data/site';
+import { DESIGN_PRINT_DATA } from '../data/designPrint';
 
 interface Props {
   lang: Lang;
@@ -8,9 +9,18 @@ interface Props {
 
 const { lang, altHref } = Astro.props;
 const copy = SITE_COPY[lang];
+const shopCopy = DESIGN_PRINT_DATA[lang];
 const homePrefix = lang === 'vi' ? '/' : '/en/';
 const blogHref = lang === 'vi' ? '/blog/' : '/en/blog/';
 const auditHref = lang === 'vi' ? '/kiem-tra-google-maps/' : '/en/google-maps-audit/';
+const shopHref = lang === 'vi' ? '/design-print/' : '/en/design-print/';
+const decalHref = lang === 'vi' ? '/design-print/window-decal/' : '/en/design-print/window-decal/';
+const printHref = lang === 'vi' ? '/design-print/ready-to-print/' : '/en/design-print/ready-to-print/';
+const isDesignPrintActive = Astro.url.pathname.includes('/design-print');
+const isAuditActive =
+  Astro.url.pathname.includes('/kiem-tra-google-maps') ||
+  Astro.url.pathname.includes('/google-maps-audit');
+const isBlogActive = Astro.url.pathname.includes('/blog');
 const currentFlag = lang === 'vi' ? '/assets/flags/vi.svg' : '/assets/flags/en.svg';
 const currentCode = lang === 'vi' ? 'VI' : 'EN';
 ---
@@ -22,57 +32,137 @@ const currentCode = lang === 'vi' ? 'VI' : 'EN';
     </a>
 
     <div class="nav-links" id="navLinks">
-      <a href={`${homePrefix}#services`}>{copy.nav.services}</a>
-      <a href={auditHref} class="nav-audit-link">{copy.nav.gbpAudit}</a>
-      <a href={`${homePrefix}#work`}>{copy.nav.work}</a>
-      <a href={`${homePrefix}#process`}>{copy.nav.process}</a>
-      <a href={`${homePrefix}#about`}>{copy.nav.about}</a>
-      <a href={`${homePrefix}#pricing`}>{copy.nav.pricing}</a>
-      <a href={`${homePrefix}#faq`}>{copy.nav.faq}</a>
-      <a href={blogHref}>{copy.nav.blog}</a>
-    </div>
-
-    <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="nav-cta">
-      {copy.nav.cta}
-    </a>
-
-    <div class="header-lang">
-      <div class="lang-switcher">
-        <button
-          type="button"
-          class="lang-current"
-          aria-expanded="false"
-          aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
-        >
-          <img src={currentFlag} alt="" class="lang-flag" width="18" height="13" />
-          <span>{currentCode}</span>
-          <svg class="lang-arrow" viewBox="0 0 20 21" fill="none" aria-hidden="true">
-            <path d="M5 8L10 13L15 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-        <div class="lang-dropdown" role="menu">
-          <a
-            href={lang === 'vi' ? Astro.url.pathname : altHref}
-            class={`lang-option ${lang === 'vi' ? 'active' : ''}`}
-            role="menuitem"
-          >
-            <img src="/assets/flags/vi.svg" alt="" class="lang-flag" width="18" height="13" />
-            <span>Tiếng Việt</span>
+      <div class="nav-dropdown" data-nav-dropdown>
+        <div class="nav-dropdown-head">
+          <a href={`${homePrefix}#services`} class="nav-dropdown-link">
+            <span>{copy.nav.services}</span>
+            <svg class="nav-dropdown-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </a>
-          <a
-            href={lang === 'en' ? Astro.url.pathname : altHref}
-            class={`lang-option ${lang === 'en' ? 'active' : ''}`}
-            role="menuitem"
+          <button
+            type="button"
+            class="nav-dropdown-toggle"
+            aria-expanded="false"
+            aria-label={lang === 'vi' ? 'Mở danh mục Dịch Vụ' : 'Toggle Services menu'}
           >
-            <img src="/assets/flags/en.svg" alt="" class="lang-flag" width="18" height="13" />
-            <span>English</span>
+            <svg class="nav-dropdown-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="nav-dropdown-menu nav-dropdown-menu--compact" role="menu">
+          <a href={`${homePrefix}#services`} class="nav-dropdown-item" role="menuitem">
+            <strong>{lang === 'vi' ? 'Dịch Vụ Marketing 360°' : '360° Marketing Services'}</strong>
+            <small>{lang === 'vi' ? 'Social Media, Local SEO, Ads & Review' : 'Social Media, Local SEO, Ads & Reviews'}</small>
+          </a>
+          <a href={`${homePrefix}#work`} class="nav-dropdown-item" role="menuitem">
+            <strong>{copy.nav.work}</strong>
+            <small>{lang === 'vi' ? 'Dự án & kết quả thực tế của khách hàng' : 'Real salon & restaurant case studies'}</small>
+          </a>
+          <a href={`${homePrefix}#process`} class="nav-dropdown-item" role="menuitem">
+            <strong>{copy.nav.process}</strong>
+            <small>{lang === 'vi' ? '4 bước triển khai rõ ràng, minh bạch' : '4 clear steps from audit to growth'}</small>
+          </a>
+          <a href={`${homePrefix}#about`} class="nav-dropdown-item" role="menuitem">
+            <strong>{copy.nav.about}</strong>
+            <small>{lang === 'vi' ? 'Đội ngũ & câu chuyện Easy Marketing' : 'Our team & story since 2019'}</small>
           </a>
         </div>
       </div>
+
+      <div class={`nav-dropdown ${isDesignPrintActive ? 'is-active' : ''}`} data-nav-dropdown>
+        <div class="nav-dropdown-head">
+          <a href={shopHref} class={`nav-dropdown-link ${isDesignPrintActive ? 'is-active' : ''}`}>
+            <span>{shopCopy.navLabel}</span>
+            <svg class="nav-dropdown-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+          <button
+            type="button"
+            class="nav-dropdown-toggle"
+            aria-expanded="false"
+            aria-label={lang === 'vi' ? 'Mở danh mục Design & Print' : 'Toggle Design & Print menu'}
+          >
+            <svg class="nav-dropdown-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="nav-dropdown-menu" role="menu">
+          <a href={decalHref} class="nav-dropdown-item" role="menuitem">
+            <span class="nav-dropdown-item-top">
+              <strong>{shopCopy.navDropdown.decalTitle}</strong>
+              <span class="nav-dropdown-badge nav-dropdown-badge--free">{shopCopy.navDropdown.decalBadge}</span>
+            </span>
+            <small>{shopCopy.navDropdown.decalDesc}</small>
+          </a>
+
+          <a href={printHref} class="nav-dropdown-item" role="menuitem">
+            <span class="nav-dropdown-item-top">
+              <strong>{shopCopy.navDropdown.printTitle}</strong>
+              <span class="nav-dropdown-badge nav-dropdown-badge--print">{shopCopy.navDropdown.printBadge}</span>
+            </span>
+            <small>{shopCopy.navDropdown.printDesc}</small>
+          </a>
+
+          <a href={shopHref} class="nav-dropdown-all" role="menuitem">
+            {shopCopy.navDropdown.allLabel}
+          </a>
+        </div>
+      </div>
+
+      <a href={auditHref} class={`nav-audit-link ${isAuditActive ? 'is-active' : ''}`}>{copy.nav.gbpAudit}</a>
+      <a href={`${homePrefix}#pricing`}>{copy.nav.pricing}</a>
+      <a href={blogHref} class={isBlogActive ? 'is-active' : ''}>{copy.nav.blog}</a>
     </div>
 
-    <button class="nav-toggle" id="navToggle" type="button" aria-label="Menu">
-      <span></span><span></span>
-    </button>
+    <div class="nav-right">
+      <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="nav-cta">
+        {copy.nav.cta}
+      </a>
+
+      <div class="header-lang">
+        <div class="lang-switcher">
+          <button
+            type="button"
+            class="lang-current"
+            aria-expanded="false"
+            aria-label={lang === 'vi' ? 'Chọn ngôn ngữ' : 'Select language'}
+          >
+            <img src={currentFlag} alt="" class="lang-flag" width="18" height="13" />
+            <span>{currentCode}</span>
+            <svg class="lang-arrow" viewBox="0 0 20 21" fill="none" aria-hidden="true">
+              <path d="M5 8L10 13L15 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+          <div class="lang-dropdown" role="menu">
+            <a
+              href={lang === 'vi' ? Astro.url.pathname : altHref}
+              class={`lang-option ${lang === 'vi' ? 'active' : ''}`}
+              role="menuitem"
+            >
+              <img src="/assets/flags/vi.svg" alt="" class="lang-flag" width="18" height="13" />
+              <span>Tiếng Việt</span>
+            </a>
+            <a
+              href={lang === 'en' ? Astro.url.pathname : altHref}
+              class={`lang-option ${lang === 'en' ? 'active' : ''}`}
+              role="menuitem"
+            >
+              <img src="/assets/flags/en.svg" alt="" class="lang-flag" width="18" height="13" />
+              <span>English</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Menu">
+        <span></span><span></span>
+      </button>
+    </div>
   </nav>
 </header>
