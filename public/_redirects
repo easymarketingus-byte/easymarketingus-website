@@ -35,6 +35,8 @@
 /en/trang-chu/ /en/ 301
 
 # Redirect legacy WordPress junk URLs
+/hello-world /blog/ 301
+/hello-world/ /blog/ 301
 /temp-executor-xyz-2 / 301
 /temp-executor-xyz-2/ / 301
 /en/temp-executor-xyz-2 /en/ 301

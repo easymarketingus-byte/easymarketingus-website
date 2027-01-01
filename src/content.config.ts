@@ -12,6 +12,7 @@ const blog = defineCollection({
     category: z.string(),
     tags: z.array(z.string()).default([]),
     pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
     author: z.string().default('Easy Marketing Team'),
     coverImage: z.string(),
     coverAlt: z.string(),

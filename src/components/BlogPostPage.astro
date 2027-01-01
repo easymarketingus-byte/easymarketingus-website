@@ -75,9 +75,18 @@ const formatDate = (date: Date) =>
           <h3>{copy.blog.ctaTitle}</h3>
           <p>{copy.blog.ctaDesc}</p>
         </div>
-        <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
-          {copy.blog.ctaBtn}
-        </a>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+          <a
+            href={routeLang === 'vi' ? '/kiem-tra-google-maps/' : '/en/google-maps-audit/'}
+            class="btn btn--outline"
+            data-cta={`blog-bottom-maps-audit-${entry.data.slug}`}
+          >
+            {routeLang === 'vi' ? 'Kiểm tra Google Maps miễn phí' : 'Free Google Maps Audit'}
+          </a>
+          <a href={CONTACT.messengerUrl} target="_blank" rel="noopener noreferrer" class="btn btn--primary">
+            {copy.blog.ctaBtn}
+          </a>
+        </div>
       </div>
 
       {otherPosts.length > 0 && (

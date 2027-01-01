@@ -93,13 +93,28 @@ const defaultSchema = {
       set:html={JSON.stringify(schemaJson || defaultSchema)}
     />
 
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=GT-TNG3S62M"></script>
+    <!-- Google tag (gtag.js) — production only, or ?ga_debug=1 for QA/DebugView -->
     <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'GT-TNG3S62M');
+      (function () {
+        var host = window.location.hostname;
+        var isProd = host === 'easymarketingus.com' || host === 'www.easymarketingus.com';
+        var isDebug = new URLSearchParams(window.location.search).get('ga_debug') === '1';
+        if (!isProd && !isDebug) return;
+
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+
+        var config = {};
+        if (!isProd) config.traffic_type = 'internal';
+        if (isDebug) config.debug_mode = true;
+        window.gtag('config', 'GT-TNG3S62M', config);
+
+        var script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=GT-TNG3S62M';
+        document.head.appendChild(script);
+      })();
     </script>
   </head>
 

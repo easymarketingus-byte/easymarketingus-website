@@ -116,6 +116,27 @@ function initAnalyticsTracking() {
             return;
         }
 
+        const ctaId = link.getAttribute('data-cta') || undefined;
+        if (href.includes('/kiem-tra-google-maps') || href.includes('/en/google-maps-audit')) {
+            trackGaEvent('click_maps_audit_cta', {
+                link_location: location,
+                link_text: linkText,
+                target_path: href,
+                ...(ctaId ? { cta_id: ctaId } : {}),
+            });
+            return;
+        }
+
+        if (ctaId) {
+            trackGaEvent('click_internal_cta', {
+                cta_id: ctaId,
+                link_location: location,
+                link_text: linkText,
+                target_path: href,
+            });
+            return;
+        }
+
         const socialMap = [
             ['facebook.com', 'facebook'],
             ['instagram.com', 'instagram'],
